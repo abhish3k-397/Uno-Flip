@@ -298,6 +298,10 @@ class UnoGame {
             throw new Error('Please choose a color for your wild card first');
         }
 
+        if (this.drawUntilColor) {
+            throw new Error(`You must draw cards until you find a ${this.drawUntilColor} card.`);
+        }
+
         if (cardIndex < 0 || cardIndex >= player.hand.length) {
             throw new Error('Invalid card index');
         }
@@ -669,20 +673,10 @@ class UnoGame {
             throw new Error('You must resolve the draw penalty before ending your turn');
         }
 
-        // Determine if player has any playable card
-        let canPlay = false;
-        for (let card of player.hand) {
-            if (this.canPlayCard(card, topCard)) {
-                canPlay = true;
-      break;
-            }
-        }
-
-        // New rule:
-        // - Allow ending the turn if player has drawn a card this turn (even if they can play)
-        // - Or allow ending if they cannot play any card
-        if (!this.hasDrawnCard && canPlay) {
-            throw new Error('You must draw a card or play before ending your turn');
+        // A player can only end their turn after drawing a card.
+        // If they have no playable cards, they must draw. They cannot simply end their turn.
+        if (!this.hasDrawnCard) {
+            throw new Error('You must draw a card before you can end your turn.');
         }
 
         // End turn and reset drawn flag

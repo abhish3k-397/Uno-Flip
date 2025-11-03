@@ -375,9 +375,8 @@ class UnoClient {
         // Generate mappings for all colors
         const imageMappings = {
             // Card back (support both dashed and underscored names)
-            // TODO: Replace with actual card-back.webp when available
-            'card-back': `${basePath}wild_light.webp`,
-            'card_back': `${basePath}wild_light.webp`,
+            'card-back': `${basePath}card_back.webp`,
+            'card_back': `${basePath}card_back.webp`,
 
             // Light side colors
             ...generateColorMappings('red'),
@@ -706,6 +705,8 @@ class UnoClient {
     }
 
     connectToServer() {
+        if (this.socket) return; // Only create one socket instance
+
         this.socket = io();
 
         this.socket.on('connect', () => {
@@ -773,13 +774,18 @@ class UnoClient {
 
         this.playerName = playerName;
         this.connectToServer();
-        
-        setTimeout(() => {
+
+        const emitCreateGame = () => {
             this.socket.emit('createGame', {
-                playerName: playerName,
-                playerId: this.playerId
+                playerName: playerName
             });
-        }, 100);
+        };
+
+        if (this.socket.connected) {
+            emitCreateGame();
+        } else {
+            this.socket.once('connect', emitCreateGame);
+        }
     }
 
     joinGame() {
@@ -799,19 +805,23 @@ class UnoClient {
         this.playerName = playerName;
         this.connectToServer();
 
-        setTimeout(() => {
+        const emitJoinGame = () => {
             this.socket.emit('joinGame', {
                 playerName: playerName,
-                roomCode: roomCode,
-                playerId: this.playerId
+                roomCode: roomCode
             });
-        }, 100);
+        };
+
+        if (this.socket.connected) {
+            emitJoinGame();
+        } else {
+            this.socket.once('connect', emitJoinGame);
+        }
     }
 
     onGameCreated(data) {
         this.roomCode = data.roomCode;
         this.showMessage(`🎮 Game created! Room code: ${data.roomCode}`, 'success');
-        document.getElementById('roomIdDisplay').textContent = data.roomCode;
         this.updateLobby(data);
     }
 
@@ -828,6 +838,10 @@ class UnoClient {
         const roomInfo = document.getElementById('roomInfo');
         
         if (!playersContainer) return;
+
+        if (data.roomCode) {
+            this.roomCode = data.roomCode;
+        }
 
         playersContainer.innerHTML = '';
 
