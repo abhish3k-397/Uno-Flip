@@ -331,35 +331,41 @@ class UnoGame {
 
         console.log(`✅ ${player.name} successfully played ${cardSideProps.color} ${cardSideProps.value}`);
 
-        // Handle special cards
-        this.handleSpecialCard({
-            color: cardSideProps.color,
-            value: cardSideProps.value
-        });
-
-        // Check for win
+        // If this play would leave the player with 0 cards and it's a power card (e.g., FLIP),
+        // invalidate the play: return the card, force a draw, and do NOT trigger its effect (no flip).
         if (player.hand.length === 0) {
             const isPowerCard = ['skip', 'reverse', 'draw1', 'flip', 'wild', 'wilddraw2', 'skipeveryone', 'draw5', 'wilddrawcolor'].includes(cardSideProps.value);
             if (isPowerCard) {
-                // Player cannot win with a power card, return the card to their hand and force them to draw
-                player.hand.push(playedCard);
-                const drawnCard = this.drawCard();
-                player.hand.push(drawnCard);
-                player.hasUno = false;
-                // Revert the discard pile to its previous top
+                // Undo discard
                 this.discardPile.pop();
-                // Reset lastPlayed to the actual top card now
+                // Return played card to player's hand
+                player.hand.push(playedCard);
+                // Force draw one card
+                const drawnCard = this.drawCard();
+                if (drawnCard) player.hand.push(drawnCard);
+                player.hasUno = false;
+                // Reset lastPlayed to the actual current top
                 const currentTop = this.getRawTopCard();
                 this.lastPlayed[this.currentSide] = currentTop;
 
                 return {
                     success: false,
-                    message: "You cannot win with a power card! You drew a card instead.",
+                    message: 'You cannot win with a power card! You drew a card instead.',
                     gameOver: false,
                     playedCard: null,
                     requiresColorChoice: false
                 };
             }
+        }
+
+        // Handle special cards (safe now that the play is validated)
+        this.handleSpecialCard({
+            color: cardSideProps.color,
+            value: cardSideProps.value
+        });
+
+        // Check for win (only non-power cards can win)
+        if (player.hand.length === 0) {
             this.gameOver = true;
             return { 
                 success: true, 
