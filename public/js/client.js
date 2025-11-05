@@ -433,6 +433,14 @@ class UnoClient {
 
         const { color, value, side } = card;
 
+        // Guard: wilddraw2 should never render as a colored card in hand.
+        // If a card somehow has a non-wild color with value 'wilddraw2' but no chosenColor context,
+        // force the generic wild draw two image so it doesn't appear as a real colored card.
+        if (value === 'wilddraw2' && color !== 'wild' && !card.chosenColor) {
+            const genericPlus2 = this.cardImages['wild_wilddraw2'] || this.cardImages['wild_light'] || '';
+            if (genericPlus2) return genericPlus2;
+        }
+
         // If server provided a chosenColor on the top card, prefer that color-specific wild image
         // Special-cases:
         // - wilddraw2: try wild_{color}_plus2.webp first, then fallback to generic per-color wild image, then generic draw_two
