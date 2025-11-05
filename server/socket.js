@@ -64,6 +64,7 @@ class SocketHandler {
 
             socket.join(game.roomCode);
             
+            // Always emit joinSuccess idempotently so client can safely click multiple times without duplicates
             socket.emit('joinSuccess', {
                 roomCode: game.roomCode,
                 players: game.players

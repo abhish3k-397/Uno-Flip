@@ -22,6 +22,9 @@ class UnoClient {
         this.addCardStyles();
         this.createActionButtons();
         this.initializeChat();
+
+        // Prevent duplicate join requests
+        this.isJoining = false;
     }
 
     showRules() {
@@ -790,6 +793,11 @@ class UnoClient {
     }
 
     joinGame() {
+        // Guard: if already joined or a join is in-flight, ignore repeated clicks
+        if (this.roomCode || this.isJoining) {
+            return;
+        }
+
         const playerName = document.getElementById('playerName').value.trim();
         const roomCode = document.getElementById('roomCode').value.trim().toUpperCase();
 
@@ -804,6 +812,10 @@ class UnoClient {
         }
 
         this.playerName = playerName;
+        this.isJoining = true;
+        // Disable the Join button immediately to debounce rapid clicks
+        const joinBtn = document.getElementById('joinGame');
+        if (joinBtn) joinBtn.disabled = true;
         this.connectToServer();
 
         setTimeout(() => {
@@ -827,6 +839,12 @@ class UnoClient {
         this.showMessage(`🔗 Joined game: ${data.roomCode}`, 'success');
         document.getElementById('roomIdDisplay').textContent = data.roomCode;
         this.updateLobby(data);
+        // Lock join controls after successful join
+        this.isJoining = false;
+        const joinBtn = document.getElementById('joinGame');
+        if (joinBtn) joinBtn.disabled = true;
+        const roomInput = document.getElementById('roomCode');
+        if (roomInput) roomInput.disabled = true;
     }
 
     updateLobby(data) {

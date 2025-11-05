@@ -39,7 +39,11 @@ class GameManager {
             throw new Error('Game has already started');
         }
 
-        game.addPlayer(player);
+        // Idempotent join: if this player (by socket id) is already in the game, return game without adding again
+        const alreadyInGame = game.players.some(p => p.id === player.id);
+        if (!alreadyInGame) {
+            game.addPlayer(player);
+        }
         this.playerGameMap.set(player.id, roomCode);
         
         console.log(`👤 ${player.name} joined game: ${roomCode}`);
