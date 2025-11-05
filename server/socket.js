@@ -215,7 +215,13 @@ class SocketHandler {
             this.broadcastGameState(data.roomCode, game);
 
             // Handle different draw types
-            if (drawResult && drawResult.type === 'drawUntilColor') {
+            if (drawResult && drawResult.type === 'gameOver') {
+                this.io.to(data.roomCode).emit('gameOver', {
+                    winner: drawResult.winner,
+                    winnerName: drawResult.winner?.name || 'Unknown'
+                });
+                return;
+            } else if (drawResult && drawResult.type === 'drawUntilColor') {
                 this.io.to(data.roomCode).emit('drawUntilColor', {
                     playerName: game.players.find(p => p.id === playerId).name,
                     playerId: playerId,

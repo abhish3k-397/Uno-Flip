@@ -257,6 +257,9 @@ class UnoGame {
         if (this.deck.length === 0) {
             this.reshuffleDiscardPile();
         }
+        if (this.deck.length === 0) {
+            return null;
+        }
         return this.deck.pop();
     }
 
@@ -318,12 +321,10 @@ class UnoGame {
         const playedCard = player.hand.splice(cardIndex, 1)[0];
         player.hasUno = player.hand.length === 1;
         
-    // Add to discard pile
-    this.discardPile.push(playedCard);
-    // Record the played card as the last played on the current side so flipping restores it
-    this.lastPlayed[this.currentSide] = playedCard;
-        // Always compact the discard pile so only bottom and top remain
-        this.reshuffleDiscardPile();
+        // Add to discard pile (we will compact only after we're sure the play stands)
+        this.discardPile.push(playedCard);
+        // Record the played card as the last played on the current side so flipping restores it
+        this.lastPlayed[this.currentSide] = playedCard;
 
         // Reset drawn card state
         this.hasDrawnCard = false;
@@ -345,8 +346,11 @@ class UnoGame {
                 const drawnCard = this.drawCard();
                 player.hand.push(drawnCard);
                 player.hasUno = false;
-                this.discardPile.pop(); // Remove the card from the discard pile
-                this.lastPlayed[this.currentSide] = this.getRawTopCard(); // Reset last played card
+                // Revert the discard pile to its previous top
+                this.discardPile.pop();
+                // Reset lastPlayed to the actual top card now
+                const currentTop = this.getRawTopCard();
+                this.lastPlayed[this.currentSide] = currentTop;
 
                 return {
                     success: false,
@@ -398,6 +402,9 @@ class UnoGame {
             // Default: advance one player
             this.nextTurn();
         }
+
+        // Now that the play stands, compact the discard pile for performance/size
+        this.reshuffleDiscardPile();
 
         return { 
             success: true, 
@@ -612,6 +619,12 @@ class UnoGame {
             let drawnCard;
             do {
                 drawnCard = this.drawCard();
+                if (!drawnCard) {
+                    // Deck depleted: end game and declare winner by fewest cards
+                    const winner = this.determineWinnerByFewestCards();
+                    this.gameOver = true;
+                    return { type: 'gameOver', reason: 'deckDepleted', winner };
+                }
                 player.hand.push(drawnCard);
                 drawnCards.push(drawnCard);
                 
@@ -635,6 +648,11 @@ class UnoGame {
         if (this.pendingDrawCount > 0) {
             for (let i = 0; i < this.pendingDrawCount; i++) {
                 const penaltyCard = this.drawCard();
+                if (!penaltyCard) {
+                    const winner = this.determineWinnerByFewestCards();
+                    this.gameOver = true;
+                    return { type: 'gameOver', reason: 'deckDepleted', winner };
+                }
                 player.hand.push(penaltyCard);
             }
             player.hasUno = player.hand.length === 1;
@@ -649,6 +667,11 @@ class UnoGame {
 
         // Normal draw (no pending penalty)
         const card = this.drawCard();
+        if (!card) {
+            const winner = this.determineWinnerByFewestCards();
+            this.gameOver = true;
+            return { type: 'gameOver', reason: 'deckDepleted', winner };
+        }
         player.hand.push(card);
         player.hasUno = player.hand.length === 1;
         this.hasDrawnCard = true;
@@ -656,6 +679,20 @@ class UnoGame {
         // VOLUNTARY DRAW: do NOT end the player's turn automatically.
         // Return a structured result so the socket handler can notify clients appropriately.
         return { type: 'normal', card };
+    }
+
+    determineWinnerByFewestCards() {
+        if (this.players.length === 0) return null;
+        let winner = this.players[0];
+        let minCount = winner.hand.length;
+        for (let i = 1; i < this.players.length; i++) {
+            const count = this.players[i].hand.length;
+            if (count < minCount) {
+                minCount = count;
+                winner = this.players[i];
+            }
+        }
+        return winner;
     }
 
     endTurn(playerId) {

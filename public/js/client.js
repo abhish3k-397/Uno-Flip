@@ -419,8 +419,8 @@ class UnoClient {
             // Special image to show when a wild-draw-until (wilddrawcolor) has a chosen color
             'wild_drawuntill': `${basePath}draw_until.webp`,
 
-            // Default fallback
-            'default': `${basePath}wild_light.webp`
+            // Default fallback (empty to avoid wrong-side artifacts)
+            'default': ``
         };
 
         console.log('Card images initialized with word names:', imageMappings);
@@ -511,8 +511,8 @@ class UnoClient {
             imagePath = this.cardImages[fallbackKey];
         }
 
-        // Return found image or default
-        return imagePath || this.cardImages.default;
+        // Return found image only; let callers render color styles if missing
+        return imagePath || '';
     }
 
     // Debug helper to verify mapping
@@ -652,7 +652,7 @@ class UnoClient {
 
             // Set card image
             const cardImage = this.getCardImage(topCard);
-            if (cardImage && cardImage !== this.cardImages.default) {
+            if (cardImage) {
                 this.setCardBackground(discardPile, cardImage);
                 discardPile.classList.add('image-card');
             } else {
