@@ -1,15 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UNO Flip - Multiplayer Card Game</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/chat.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
+
 <body>
     <div id="app">
         <div class="topbar">
@@ -22,7 +26,8 @@
                     </span>
                     <span class="separator">|</span>
                     <span class="info-item top">
-                        <i class="fas fa-palette"></i> SIDE : <span id="currentSide" class="value side-light">Light</span>
+                        <i class="fas fa-palette"></i> SIDE : <span id="currentSide"
+                            class="value side-light">Light</span>
                     </span>
                     <span class="separator">|</span>
                     <span class="info-item top">
@@ -38,7 +43,7 @@
                 </button>
             </div>
         </div>
-        
+
 
         <!-- Lobby Screen -->
         <div id="lobby" class="screen active">
@@ -48,9 +53,9 @@
                         <div class="logo-icon">🃏</div>
                         <h1 class="game-title">UNO FLIP</h1>
                     </div>
-                    <p class="game-subtitle">Multiplayer Card Game</p>
+                    <p class="game-subtitle">Multiplayer Card Game For Fun with Friends</p>
                 </div>
-                
+
                 <div class="lobby-content">
                     <div class="player-setup card glass">
                         <h2><i class="fas fa-user-plus"></i> Join the Game</h2>
@@ -60,7 +65,7 @@
                             </label>
                             <input type="text" id="playerName" placeholder="Enter your name" maxlength="15">
                         </div>
-                        
+
                         <div class="input-group">
                             <label for="roomCode">
                                 <i class="fas fa-door-open"></i> Room Code (Optional)
@@ -120,7 +125,7 @@
                                 Players: <span id="playerCount">0</span>/6
                             </div>
                         </div>
-                        
+
                         <div id="playersContainer" class="players-container">
                             <div class="empty-state">
                                 <div class="empty-icon">👥</div>
@@ -173,7 +178,8 @@
                                 <div class="chat-content" id="chatContent">
                                     <div class="chat-messages" id="chatMessages"></div>
                                     <div class="chat-input-container">
-                                        <input type="text" id="chatInput" class="chat-input" placeholder="Type a message..." maxlength="200">
+                                        <input type="text" id="chatInput" class="chat-input"
+                                            placeholder="Type a message..." maxlength="200">
                                         <button id="chatSendBtn" class="chat-send-btn" title="Send message (Enter)">
                                             <i class="fas fa-paper-plane"></i>
                                         </button>
@@ -194,14 +200,15 @@
                                 <span class="card-count" id="playerCardCount">0</span> cards
                                 <span class="uno-status" id="unoStatus"></span>
                             </div>
-                        <div class="hand-controls">
-                            <button id="handLayoutToggle" class="icon-btn" title="Toggle hand layout" aria-label="Toggle hand layout">
-                                <i class="fas fa-layer-group"></i>
-                            </button>
-                        </div>
+                            <div class="hand-controls">
+                                <button id="handLayoutToggle" class="icon-btn" title="Toggle hand layout"
+                                    aria-label="Toggle hand layout">
+                                    <i class="fas fa-layer-group"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    
+
                     <div id="playerHand" class="hand">
                         <div class="empty-hand">
                             <div class="empty-icon">🎴</div>
@@ -222,7 +229,7 @@
                             Calculating winner...
                         </div>
                     </div>
-                    
+
                     <div class="winner-celebration">
                         <div class="confetti">🎊</div>
                         <div class="confetti">🎉</div>
@@ -304,7 +311,7 @@
                     <span>Purple</span>
                 </button>
             </div>
-            
+
         </div>
     </div>
 
@@ -312,9 +319,11 @@
     <div id="notificationContainer"></div>
 
     <!-- Ad Unit -->
-    <script async="async" data-cfasync="false" src="//pl28029010.effectivegatecpm.com/ae1512d04ea86af637f6025f76c0ffd4/invoke.js"></script>
+    <script async="async" data-cfasync="false"
+        src="//pl28029010.effectivegatecpm.com/ae1512d04ea86af637f6025f76c0ffd4/invoke.js"></script>
     <div id="container-ae1512d04ea86af637f6025f76c0ffd4"></div>
-    <script type='text/javascript' src='//pl28035140.effectivegatecpm.com/ee/bb/51/eebb5109f9ece875aee292ab880a0963.js'></script>
+    <script type='text/javascript'
+        src='//pl28035140.effectivegatecpm.com/ee/bb/51/eebb5109f9ece875aee292ab880a0963.js'></script>
 
 
     <!-- Rules Modal -->
@@ -334,4 +343,5 @@
     <script src="/socket.io/socket.io.js"></script>
     <script src="js/bundle.js"></script>
 </body>
+
 </html>
