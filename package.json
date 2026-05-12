@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server/app.js",
     "dev": "nodemon server/app.js",
+    "lint": "eslint .",
     "build:assets": "esbuild public/js/index.js --bundle --minify --sourcemap --outfile=public/js/bundle.js"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
     "socket.io": "^4.7.2"
   },
   "devDependencies": {
+    "eslint": "^8.56.0",
     "nodemon": "^3.0.1",
     "esbuild": "^0.21.5"
   },
