@@ -1,0 +1,45 @@
+name: Deploy-to-Termux
+
+on:
+  push:
+    branches: [main, dev]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      - name: SSH + deploy to Termux
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.TERMUX_IP }}
+          username: ${{ secrets.TERMUX_USER }}
+          key: ${{ secrets.TERMUX_SSH_KEY }}
+          port: 8022
+          script: |
+            # Create directory if it doesn't exist
+            mkdir -p ~/Uno-Flip
+            cd ~/Uno-Flip
+            
+            # Initialize git if needed
+            if [ ! -d .git ]; then
+              git clone https://github.com/abhish3k-397/Uno-Flip-Myserver.git .
+            fi
+            
+            git pull origin main
+            
+            # Install dependencies
+            # npm install --production
+            
+            # Build assets if needed
+            # npm run build:assets
+            
+            # Restart the app with PM2
+            # pm2 restart uno-flip || pm2 start server/app.js --name "uno-flip"
