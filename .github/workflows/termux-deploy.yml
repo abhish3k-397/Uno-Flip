@@ -30,16 +30,22 @@ jobs:
             
             # Initialize git if needed
             if [ ! -d .git ]; then
-              git clone https://github.com/abhish3k-397/Uno-Flip-Myserver.git .
+              git clone https://github.com/abhish3k-397/Uno-Flip.git .
             fi
             
-            git pull origin main
+            # Fetch all branches and reset to the triggered branch
+            git fetch origin
+            git checkout ${{ github.ref_name }}
+            git reset --hard origin/${{ github.ref_name }}
             
-            # Install dependencies
-            # npm install --production
+            # Install all dependencies (needed for esbuild)
+            # npm install
             
-            # Build assets if needed
+            # Build assets
             # npm run build:assets
+            
+            # Remove devDependencies to save space
+            # npm prune --production
             
             # Restart the app with PM2
             # pm2 restart uno-flip || pm2 start server/app.js --name "uno-flip"
