@@ -18,11 +18,14 @@ jobs:
 
       - name: SSH + deploy to Termux
         uses: appleboy/ssh-action@v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.TERMUX_IP }}
           username: ${{ secrets.TERMUX_USER }}
           key: ${{ secrets.TERMUX_SSH_KEY }}
           port: 8022
+          envs: GITHUB_TOKEN
           script: |
             # Create directory if it doesn't exist
             mkdir -p ~/Uno-Flip
@@ -30,11 +33,11 @@ jobs:
             
             # Initialize git if needed
             if [ ! -d .git ]; then
-              git clone https://github.com/abhish3k-397/Uno-Flip.git .
+              git clone https://x-access-token:${GITHUB_TOKEN}@github.com/abhish3k-397/Uno-Flip.git .
             fi
             
-            # Ensure remote is correct and fetch the specific branch
-            git remote set-url origin https://github.com/abhish3k-397/Uno-Flip.git
+            # Use the token for authentication to avoid "Username" prompt
+            git remote set-url origin https://x-access-token:${GITHUB_TOKEN}@github.com/abhish3k-397/Uno-Flip.git
             git fetch origin ${{ github.ref_name }}
             
             # Force checkout and reset to the fetched branch
