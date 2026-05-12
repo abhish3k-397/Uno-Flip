@@ -33,19 +33,18 @@ jobs:
               git clone https://github.com/abhish3k-397/Uno-Flip.git .
             fi
             
-            # Fetch all branches and reset to the triggered branch
-            git fetch origin
-            git checkout ${{ github.ref_name }}
-            git reset --hard origin/${{ github.ref_name }}
+            # Ensure remote is correct and fetch the specific branch
+            git remote set-url origin https://github.com/abhish3k-397/Uno-Flip.git
+            git fetch origin ${{ github.ref_name }}
             
-            # Install all dependencies (needed for esbuild)
+            # Force checkout and reset to the fetched branch
+            git checkout -B ${{ github.ref_name }} FETCH_HEAD
+            git reset --hard FETCH_HEAD
+            
+            # Install dependencies and build
             # npm install
-            
-            # Build assets
             # npm run build:assets
-            
-            # Remove devDependencies to save space
             # npm prune --production
             
-            # Restart the app with PM2
+            # # Restart the app with PM2
             # pm2 restart uno-flip || pm2 start server/app.js --name "uno-flip"
