@@ -249,6 +249,7 @@ class UnoGame {
             firstCard = this.drawCard();
             const sideProps = this.currentSide === 'light' ? firstCard.light : firstCard.dark;
             if (sideProps.color !== 'wild') break;
+            // eslint-disable-next-line no-constant-condition
         } while (true);
 
         this.discardPile.push(firstCard);

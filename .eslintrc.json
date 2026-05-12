@@ -4,6 +4,9 @@
     "node": true,
     "es2021": true
   },
+  "globals": {
+    "io": "readonly"
+  },
   "extends": "eslint:recommended",
   "parserOptions": {
     "ecmaVersion": "latest",
