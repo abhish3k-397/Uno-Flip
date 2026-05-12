@@ -5,12 +5,30 @@ on:
     branches: [main, dev]
 
 jobs:
-  deploy:
+  # STAGE 1: Quality Check (CI)
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build assets
+        run: npm run build:assets
+
+  # STAGE 2: Deployment (CD)
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
       - name: Connect to Tailscale
         uses: tailscale/github-action@v3
         with:
@@ -27,27 +45,23 @@ jobs:
           port: 8022
           envs: GITHUB_TOKEN
           script: |
-            # Create directory if it doesn't exist
-            mkdir -p ~/Uno-Flip
-            cd ~/Uno-Flip
+            # Automatically install PM2 if it's missing
+            command -v pm2 >/dev/null 2>&1 || npm install -g pm2
             
-            # Initialize git if needed
+            mkdir -p ~/Uno-Flip && cd ~/Uno-Flip
+            
+            # Git sync
             if [ ! -d .git ]; then
               git clone https://x-access-token:${GITHUB_TOKEN}@github.com/abhish3k-397/Uno-Flip.git .
             fi
             
-            # Use the token for authentication to avoid "Username" prompt
             git remote set-url origin https://x-access-token:${GITHUB_TOKEN}@github.com/abhish3k-397/Uno-Flip.git
             git fetch origin ${{ github.ref_name }}
-            
-            # Force checkout and reset to the fetched branch
             git checkout -B ${{ github.ref_name }} FETCH_HEAD
             git reset --hard FETCH_HEAD
             
-            # Install dependencies and build
-            # npm install
-            # npm run build:assets
-            # npm prune --production
-            
-            # Restart the app with PM2
-            # pm2 restart uno-flip || pm2 start server/app.js --name "uno-flip"
+            # Install and restart
+            npm install --production
+            npm run build:assets
+            pm2 restart uno-flip || pm2 start server/app.js --name "uno-flip"
+            pm2 save
