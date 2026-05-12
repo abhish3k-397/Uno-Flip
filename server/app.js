@@ -7,6 +7,18 @@ const compression = require('compression');
 const GameManager = require('./game');
 const SocketHandler = require('./socket');
 const config = require('./config');
+const prometheus = require('prom-client');
+
+// Initialize Prometheus metrics
+const register = new prometheus.Registry();
+prometheus.collectDefaultMetrics({ register });
+
+// Custom metric for active games
+const activeGamesGauge = new prometheus.Gauge({
+    name: 'uno_active_games',
+    help: 'Number of active Uno Flip games',
+    registers: [register]
+});
 
 class UnoServer {
     constructor() {
@@ -58,6 +70,20 @@ class UnoServer {
         // Health check endpoint
         this.app.get('/health', (req, res) => {
             res.json({ status: 'OK', timestamp: new Date().toISOString() });
+        });
+        
+        // Prometheus metrics endpoint
+        this.app.get('/metrics', async (req, res) => {
+            try {
+                // Update custom metrics before serving
+                const games = this.gameManager.getActiveGames();
+                activeGamesGauge.set(games.length);
+                
+                res.set('Content-Type', register.contentType);
+                res.end(await register.metrics());
+            } catch (ex) {
+                res.status(500).end(ex);
+            }
         });
     }
 

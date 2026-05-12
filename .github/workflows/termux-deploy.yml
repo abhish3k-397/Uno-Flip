@@ -49,5 +49,5 @@ jobs:
             # npm run build:assets
             # npm prune --production
             
-            # # Restart the app with PM2
+            # Restart the app with PM2
             # pm2 restart uno-flip || pm2 start server/app.js --name "uno-flip"
