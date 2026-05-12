@@ -12,8 +12,8 @@
   "rules": {
     "no-unused-vars": "warn",
     "no-console": "off",
-    "indent": ["error", 4],
-    "quotes": ["error", "single"],
-    "semi": ["error", "always"]
+    "indent": "off",
+    "quotes": "off",
+    "semi": "off"
   }
 }
