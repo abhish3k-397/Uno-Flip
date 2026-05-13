@@ -191,7 +191,16 @@ class UnoGame {
 
         const player = this.players[playerIndex];
         
-        // Return player's cards to deck
+        // Return player's cards to deck — reset any wild cards that had their color mutated
+        player.hand.forEach(card => {
+            if (card.chosenColor) delete card.chosenColor;
+            if (card.light && (card.light.value === 'wild' || card.light.value === 'wilddraw2')) {
+                card.light.color = 'wild';
+            }
+            if (card.dark && (card.dark.value === 'wild' || card.dark.value === 'wilddrawcolor')) {
+                card.dark.color = 'wild';
+            }
+        });
         this.deck.push(...player.hand);
         this.shuffleDeck();
         
@@ -280,6 +289,31 @@ class UnoGame {
 
         // Reset discard pile to keep bottom and top (in that order)
         this.discardPile = [bottomCard, topCard];
+
+        // Reset wild cards back to their original 'wild' color before reinserting.
+        // When a player chooses a color on a wild card, sideProps.color gets mutated
+        // (e.g. from 'wild' to 'red'). We must undo that so these cards don't
+        // appear as "red wild" in players' hands after reshuffle.
+        middleCards.forEach(card => {
+            // Reset chosenColor metadata
+            if (card.chosenColor) {
+                delete card.chosenColor;
+            }
+            // Reset light side: if the value is a wild variant, color must be 'wild'
+            if (card.light) {
+                const lv = card.light.value;
+                if (lv === 'wild' || lv === 'wilddraw2') {
+                    card.light.color = 'wild';
+                }
+            }
+            // Reset dark side: if the value is a wild variant, color must be 'wild'
+            if (card.dark) {
+                const dv = card.dark.value;
+                if (dv === 'wild' || dv === 'wilddrawcolor') {
+                    card.dark.color = 'wild';
+                }
+            }
+        });
 
         // Insert middle cards back into the deck at random positions for organic distribution
         middleCards.forEach(card => {
