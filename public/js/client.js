@@ -252,12 +252,10 @@ class UnoClient {
 
         // Global keyboard shortcuts (game screen)
         document.addEventListener('keydown', (e) => {
-            // Alt+E to toggle chat - this should be a global shortcut
-            if (e.altKey && (e.key === 'e' || e.key === 'E')) {
-                // We prevent default to stop the browser's default Alt+E behavior (e.g., opening a menu)
+            // Ctrl+K to toggle chat sidebar
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
                 e.preventDefault();
                 this.toggleChat();
-                // We return here because no other action should be taken for this shortcut
                 return;
             }
 
@@ -1702,31 +1700,34 @@ class UnoClient {
 
     // Chat Methods
     initializeChat() {
-        this.chatExpanded = false;
-        const chatWindow = document.getElementById('chatWindow');
-        const chatHeader = document.getElementById('chatHeader');
-        const chatToggleBtn = document.getElementById('chatToggleBtn');
+        this.chatOpen = false;
+        const chatSidebar = document.getElementById('chatSidebar');
+        const chatOverlay = document.getElementById('chatSidebarOverlay');
+        const chatCloseBtn = document.getElementById('chatCloseBtn');
+        const chatToggleTopbar = document.getElementById('chatToggleTopbar');
         const chatInput = document.getElementById('chatInput');
         const chatSendBtn = document.getElementById('chatSendBtn');
 
-        if (!chatWindow) {
-            console.warn('Chat window not found in DOM');
+        if (!chatSidebar) {
+            console.warn('Chat sidebar not found in DOM');
             return;
         }
 
-        console.log('Chat initialized successfully');
+        console.log('Chat sidebar initialized successfully');
 
-        // Toggle chat on header click
-        if (chatHeader) {
-            chatHeader.addEventListener('click', () => this.toggleChat());
+        // Toggle button in topbar
+        if (chatToggleTopbar) {
+            chatToggleTopbar.addEventListener('click', () => this.toggleChat());
         }
 
-        // Toggle button
-        if (chatToggleBtn) {
-            chatToggleBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.toggleChat();
-            });
+        // Close button inside sidebar
+        if (chatCloseBtn) {
+            chatCloseBtn.addEventListener('click', () => this.toggleChat());
+        }
+
+        // Click overlay to close
+        if (chatOverlay) {
+            chatOverlay.addEventListener('click', () => this.toggleChat());
         }
 
         // Send button
@@ -1734,7 +1735,7 @@ class UnoClient {
             chatSendBtn.addEventListener('click', () => this.sendChatMessage());
         }
 
-        // Enter key to send (handled in keyboard listener)
+        // Enter key to send
         if (chatInput) {
             chatInput.addEventListener('keypress', (e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -1744,10 +1745,10 @@ class UnoClient {
             });
         }
 
-        // Add ESC key listener to collapse chat
+        // ESC key to close
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' || e.key === 'Esc') {
-                if (this.chatExpanded) {
+                if (this.chatOpen) {
                     this.toggleChat();
                 }
             }
@@ -1755,22 +1756,26 @@ class UnoClient {
     }
 
     toggleChat() {
-        const chatWindow = document.getElementById('chatWindow');
-        if (!chatWindow) return;
+        const chatSidebar = document.getElementById('chatSidebar');
+        const chatOverlay = document.getElementById('chatSidebarOverlay');
+        if (!chatSidebar) return;
 
-        this.chatExpanded = !this.chatExpanded;
+        this.chatOpen = !this.chatOpen;
         
-        if (this.chatExpanded) {
-            chatWindow.classList.add('expanded');
-            // Focus on input when expanded
+        if (this.chatOpen) {
+            chatSidebar.classList.add('open');
+            if (chatOverlay) chatOverlay.classList.add('active');
+            // Focus on input when opened
             const chatInput = document.getElementById('chatInput');
             if (chatInput) {
-                setTimeout(() => chatInput.focus(), 100);
+                setTimeout(() => chatInput.focus(), 300);
             }
-            // Clear new message indicator
-            chatWindow.classList.remove('has-new-message');
+            // Clear badge
+            const badge = document.getElementById('chatBadge');
+            if (badge) badge.style.display = 'none';
         } else {
-            chatWindow.classList.remove('expanded');
+            chatSidebar.classList.remove('open');
+            if (chatOverlay) chatOverlay.classList.remove('active');
         }
     }
 
@@ -1832,10 +1837,10 @@ class UnoClient {
         // Scroll to bottom
         chatMessages.scrollTop = chatMessages.scrollHeight;
 
-        // Show new message indicator if chat is minimized
-        const chatWindow = document.getElementById('chatWindow');
-        if (chatWindow && !chatWindow.classList.contains('expanded')) {
-            chatWindow.classList.add('has-new-message');
+        // Show badge if chat sidebar is closed
+        if (!this.chatOpen) {
+            const badge = document.getElementById('chatBadge');
+            if (badge) badge.style.display = 'block';
         }
     }
 

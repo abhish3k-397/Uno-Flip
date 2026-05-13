@@ -105,6 +105,7 @@ class UnoGame {
         this.pendingDrawCount = 0; // Accumulated draw penalty to be taken by next player unless stacked
         this.pendingDrawType = null; // 'draw1' | 'wilddraw2' | 'draw5' when stacking is active
         this.drawUntilColor = null; // For wilddrawcolor - draw until this color is found
+        this.cardIdCounter = 0; // Counter-based unique card IDs
         
         this.initializeDeck();
     }
@@ -118,9 +119,9 @@ class UnoGame {
 
         // Helper to create a double-sided card
         const makeCard = (light, dark) => ({
-            id: Math.random().toString(36).substr(2, 9),
+            id: `card_${++this.cardIdCounter}`,
             light,
-  dark,
+            dark,
             // The current side is tracked globally
         });
 
@@ -157,7 +158,7 @@ class UnoGame {
 
     createCard(color, value, side) {
         return {
-            id: Math.random().toString(36).substr(2, 9),
+            id: `card_${++this.cardIdCounter}`,
             color: color,
             value: value,
             side: side

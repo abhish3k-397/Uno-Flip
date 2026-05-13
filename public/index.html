@@ -38,6 +38,10 @@
                 </div>
             </div>
             <div class="topbar-right">
+                <button id="chatToggleTopbar" class="icon-btn" title="Toggle chat (Ctrl+K)" aria-label="Toggle chat">
+                    <i class="fas fa-comments"></i>
+                    <span id="chatBadge" class="chat-badge" style="display:none"></span>
+                </button>
                 <button id="themeToggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">
                     <i class="fas fa-moon"></i>
                 </button>
@@ -164,26 +168,6 @@
                             <div id="discardPile" class="uno-card discard-card" title="Top card">
                                 <div class="card-start">
                                     <i class="fas fa-play"></i>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="chat-panel">
-                            <div id="chatWindow" class="chat-window">
-                                <div class="chat-header" id="chatHeader">
-                                    <span><i class="fas fa-comments"></i> Chat</span>
-                                    <button class="chat-toggle-btn" id="chatToggleBtn" title="Toggle chat (E)">
-                                        <i class="fas fa-chevron-down"></i>
-                                    </button>
-                                </div>
-                                <div class="chat-content" id="chatContent">
-                                    <div class="chat-messages" id="chatMessages"></div>
-                                    <div class="chat-input-container">
-                                        <input type="text" id="chatInput" class="chat-input"
-                                            placeholder="Type a message..." maxlength="200">
-                                        <button id="chatSendBtn" class="chat-send-btn" title="Send message (Enter)">
-                                            <i class="fas fa-paper-plane"></i>
-                                        </button>
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -337,6 +321,42 @@
                     <i class="fas fa-times"></i> Close
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Chat Sidebar Overlay -->
+    <div id="chatSidebarOverlay" class="chat-sidebar-overlay"></div>
+    <div id="chatSidebar" class="chat-sidebar">
+        <div class="chat-sidebar-header">
+            <span><i class="fas fa-comments"></i> Chat</span>
+            <button id="chatCloseBtn" class="chat-sidebar-close" title="Close (Esc)">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="chat-sidebar-messages" id="chatMessages"></div>
+        <div class="chat-sidebar-input">
+            <input type="text" id="chatInput" class="chat-input" placeholder="Type a message..." maxlength="200">
+            <button id="chatSendBtn" class="chat-send-btn" title="Send message (Enter)">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Chat Sidebar Overlay -->
+    <div id="chatSidebarOverlay" class="chat-sidebar-overlay"></div>
+    <div id="chatSidebar" class="chat-sidebar">
+        <div class="chat-sidebar-header">
+            <span><i class="fas fa-comments"></i> Chat</span>
+            <button id="chatCloseBtn" class="chat-sidebar-close" title="Close (Esc)">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="chat-sidebar-messages" id="chatMessages"></div>
+        <div class="chat-sidebar-input">
+            <input type="text" id="chatInput" class="chat-input" placeholder="Type a message..." maxlength="200">
+            <button id="chatSendBtn" class="chat-send-btn" title="Send message (Enter)">
+                <i class="fas fa-paper-plane"></i>
+            </button>
         </div>
     </div>
 
