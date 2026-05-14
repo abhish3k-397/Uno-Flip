@@ -54,35 +54,24 @@
 
 
         <!-- Server Selection Screen -->
-        <div id="serverSelection" class="screen active">
-            <div class="lobby-container">
-                <div class="header">
-                    <div class="logo">
-                        <div class="logo-icon">🃏</div>
-                        <h1 class="game-title">UNO FLIP - Online</h1>
-                    </div>
-                    <p class="game-subtitle">Choose your Region / Server</p>
+        <div id="serverSelection" class="screen active" style="display: flex; justify-content: center; align-items: center; min-height: 100vh; background: var(--app-bg);">
+            <div class="player-setup card glass" style="max-width: 450px; width: 100%; text-align: center;">
+                <div class="logo-icon" style="font-size: 3rem; margin-bottom: 10px;">🌍</div>
+                <h2 style="font-size: 1.8rem; margin-bottom: 5px;">Select Region / Server</h2>
+                <p style="color: var(--text-muted); margin-bottom: 25px;">Choose a server to connect to.</p>
+                
+                <div class="input-group">
+                    <select id="serverDropdown" style="width: 100%; padding: 15px; border-radius: 12px; background: var(--input-bg); color: var(--text-strong); border: 2px solid var(--input-border); font-size: 16px; outline: none; cursor: pointer;">
+                        <option value="uno.abhishekcodes.tech">Main Server (uno.abhishekcodes.tech)</option>
+                        <option value="uno-dev.p1ng.me">Backup Server (uno-dev.p1ng.me)</option>
+                        <option value="uno.p1ng.me">Development Server (uno.p1ng.me)</option>
+                    </select>
                 </div>
 
-                <div class="server-cards-container">
-                    <div class="server-card glass" id="serverMain">
-                        <div class="server-icon"><i class="fas fa-server"></i></div>
-                        <h2>Main Server</h2>
-                        <p>Optimized for Best Performance</p>
-                        <span class="server-url">uno.p1ng.me</span>
-                    </div>
-                    <div class="server-card glass" id="serverBackup">
-                        <div class="server-icon"><i class="fas fa-shield-alt"></i></div>
-                        <h2>Backup Server</h2>
-                        <p>Use if Main is down</p>
-                        <span class="server-url">uno.abhishekcodes.tech</span>
-                    </div>
-                    <div class="server-card glass" id="serverDev">
-                        <div class="server-icon"><i class="fas fa-laptop-code"></i></div>
-                        <h2>Dev Server</h2>
-                        <p>Testing & New Features</p>
-                        <span class="server-url">uno-dev.p1ng.me</span>
-                    </div>
+                <div class="button-group" style="margin-top: 25px;">
+                    <button id="serverConfirmBtn" class="btn btn-primary glow" style="width: 100%; justify-content: center;">
+                        Continue <i class="fas fa-arrow-right" style="margin-left: 8px;"></i>
+                    </button>
                 </div>
             </div>
         </div>

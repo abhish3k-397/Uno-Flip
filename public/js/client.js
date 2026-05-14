@@ -285,9 +285,9 @@ class UnoClient {
         // --- NEW FEATURES EVENT LISTENERS ---
 
         // Server Selection
-        const serverMain = document.getElementById('serverMain');
-        const serverBackup = document.getElementById('serverBackup');
-        const serverDev = document.getElementById('serverDev');
+        const serverConfirmBtn = document.getElementById('serverConfirmBtn');
+        const serverDropdown = document.getElementById('serverDropdown');
+        
         const handleServerSelection = (targetHostname) => {
             const currentHostname = window.location.hostname;
             const isLocalIP = /^192\.168\.\d{1,3}\.\d{1,3}$|^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$|^172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(currentHostname);
@@ -302,14 +302,11 @@ class UnoClient {
             }
         };
 
-        if (serverMain) {
-            serverMain.addEventListener('click', () => handleServerSelection('uno.p1ng.me'));
-        }
-        if (serverBackup) {
-            serverBackup.addEventListener('click', () => handleServerSelection('uno.abhishekcodes.tech'));
-        }
-        if (serverDev) {
-            serverDev.addEventListener('click', () => handleServerSelection('uno-dev.p1ng.me'));
+        if (serverConfirmBtn && serverDropdown) {
+            serverConfirmBtn.addEventListener('click', () => {
+                const selectedServer = serverDropdown.value;
+                handleServerSelection(selectedServer);
+            });
         }
 
         // Direct Join Flow
