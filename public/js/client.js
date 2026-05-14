@@ -289,8 +289,10 @@ class UnoClient {
         const serverBackup = document.getElementById('serverBackup');
         const handleServerSelection = (targetHostname) => {
             const currentHostname = window.location.hostname;
+            const isLocalIP = /^192\.168\.\d{1,3}\.\d{1,3}$|^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$|^172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(currentHostname);
+            
             // If already on the correct server, or testing locally
-            if (currentHostname === targetHostname || currentHostname === 'localhost' || currentHostname === '127.0.0.1') {
+            if (currentHostname === targetHostname || currentHostname === 'localhost' || currentHostname === '127.0.0.1' || isLocalIP) {
                 document.getElementById('serverSelection').classList.remove('active');
                 document.getElementById('lobby').classList.add('active');
             } else {
