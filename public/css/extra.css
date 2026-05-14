@@ -1,0 +1,107 @@
+/* Server Selection & Direct Join Additional Styles */
+
+.server-cards-container {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 30px;
+    flex-wrap: wrap;
+}
+
+.server-card {
+    flex: 1;
+    min-width: 250px;
+    max-width: 300px;
+    padding: 30px 20px;
+    border-radius: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.server-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary-color);
+}
+
+.server-icon {
+    font-size: 3em;
+    color: var(--primary-color);
+    margin-bottom: 15px;
+}
+
+.server-card h2 {
+    font-size: 1.5em;
+    margin-bottom: 10px;
+    color: var(--text-strong);
+}
+
+.server-card p {
+    font-size: 0.9em;
+    color: var(--text-muted);
+    margin-bottom: 15px;
+}
+
+.server-url {
+    display: inline-block;
+    padding: 5px 10px;
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    font-size: 0.85em;
+    font-family: monospace;
+    color: var(--text-color);
+}
+
+[data-theme="dark"] .server-url {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.highlight-text {
+    color: var(--primary-color);
+    font-weight: 700;
+    font-family: monospace;
+    background: rgba(59, 130, 246, 0.1);
+    padding: 4px 10px;
+    border-radius: 8px;
+}
+
+/* Toast Notification Styles */
+.toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--surface);
+    color: var(--text-strong);
+    padding: 12px 24px;
+    border-radius: 30px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    z-index: 9999;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    border: 1px solid var(--ring);
+}
+
+.toast i {
+    color: var(--success-color);
+    font-size: 1.2em;
+}
+
+.toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+
+.copy-btn {
+    transition: color 0.2s, transform 0.2s;
+}
+.copy-btn:hover {
+    color: var(--primary-color);
+    transform: scale(1.1);
+}

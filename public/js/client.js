@@ -17,6 +17,7 @@ class UnoClient {
         // Card image mapping - UPDATED with your image structure
         this.cardImages = this.initializeCardImages();
 
+        this.initializeRouting();
         this.initializeEventListeners();
         this.initializeColorModal();
         this.addCardStyles();
@@ -209,6 +210,37 @@ class UnoClient {
         document.head.appendChild(style);
     }
 
+    initializeRouting() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const inviteRoom = urlParams.get('room');
+        const isServerSelected = urlParams.get('server_selected');
+
+        const serverSelection = document.getElementById('serverSelection');
+        const directJoin = document.getElementById('directJoin');
+        const lobby = document.getElementById('lobby');
+
+        if (inviteRoom) {
+            // Direct Join Flow
+            if (serverSelection) serverSelection.classList.remove('active');
+            if (lobby) lobby.classList.remove('active');
+            if (directJoin) {
+                directJoin.classList.add('active');
+                document.getElementById('inviteRoomCodeDisplay').textContent = inviteRoom;
+                this.inviteRoomCode = inviteRoom; // Store for later use
+            }
+        } else if (isServerSelected === '1') {
+            // Arrived from a redirect, skip server selection
+            if (serverSelection) serverSelection.classList.remove('active');
+            if (directJoin) directJoin.classList.remove('active');
+            if (lobby) lobby.classList.add('active');
+        } else {
+            // Default Flow: Show Server Selection
+            if (lobby) lobby.classList.remove('active');
+            if (directJoin) directJoin.classList.remove('active');
+            if (serverSelection) serverSelection.classList.add('active');
+        }
+    }
+
     initializeEventListeners() {
         // Lobby events
         document.getElementById('createGame').addEventListener('click', () => this.createGame());
@@ -249,6 +281,91 @@ class UnoClient {
 
         // Rules modal close button
         document.getElementById('closeRules').addEventListener('click', () => this.hideRules());
+
+        // --- NEW FEATURES EVENT LISTENERS ---
+
+        // Server Selection
+        const serverMain = document.getElementById('serverMain');
+        const serverBackup = document.getElementById('serverBackup');
+        const handleServerSelection = (targetHostname) => {
+            const currentHostname = window.location.hostname;
+            // If already on the correct server, or testing locally
+            if (currentHostname === targetHostname || currentHostname === 'localhost' || currentHostname === '127.0.0.1') {
+                document.getElementById('serverSelection').classList.remove('active');
+                document.getElementById('lobby').classList.add('active');
+            } else {
+                // Redirect with a flag so we don't ask again
+                window.location.href = `https://${targetHostname}?server_selected=1`;
+            }
+        };
+
+        if (serverMain) {
+            serverMain.addEventListener('click', () => handleServerSelection('uno.p1ng.me'));
+        }
+        if (serverBackup) {
+            serverBackup.addEventListener('click', () => handleServerSelection('uno.abhishekcodes.tech'));
+        }
+
+        // Direct Join Flow
+        const directJoinBtn = document.getElementById('directJoinBtn');
+        const cancelDirectJoinBtn = document.getElementById('cancelDirectJoinBtn');
+        
+        if (directJoinBtn) {
+            directJoinBtn.addEventListener('click', () => {
+                const nameInput = document.getElementById('directJoinName');
+                const playerName = nameInput.value.trim();
+                
+                if (!playerName) {
+                    nameInput.classList.add('shake');
+                    setTimeout(() => nameInput.classList.remove('shake'), 500);
+                    return;
+                }
+
+                this.playerName = playerName;
+                this.connectSocket(); // Ensure socket is connected
+                
+                // Switch screens to wait for join response
+                document.getElementById('directJoin').classList.remove('active');
+                
+                // Attempt join
+                this.socket.emit('joinGame', {
+                    roomCode: this.inviteRoomCode,
+                    playerName: this.playerName
+                });
+            });
+            
+            // Allow Enter key
+            document.getElementById('directJoinName').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') directJoinBtn.click();
+            });
+        }
+
+        if (cancelDirectJoinBtn) {
+            cancelDirectJoinBtn.addEventListener('click', () => {
+                // Clear URL params and go to server selection or lobby
+                window.history.replaceState({}, document.title, window.location.pathname);
+                document.getElementById('directJoin').classList.remove('active');
+                document.getElementById('serverSelection').classList.add('active');
+            });
+        }
+
+        // Copy Invite Link Button
+        const copyInviteLinkBtn = document.getElementById('copyInviteLink');
+        if (copyInviteLinkBtn) {
+            copyInviteLinkBtn.addEventListener('click', () => {
+                if (this.roomCode) {
+                    const inviteLink = `${window.location.origin}/?room=${this.roomCode}`;
+                    navigator.clipboard.writeText(inviteLink).then(() => {
+                        this.showToast('Invite link copied!');
+                    }).catch(err => {
+                        console.error('Failed to copy link: ', err);
+                        this.showToast('Failed to copy link');
+                    });
+                }
+            });
+        }
+
+        // --- END NEW FEATURES EVENT LISTENERS ---
 
         // Global keyboard shortcuts (game screen)
         document.addEventListener('keydown', (e) => {
@@ -1848,6 +1965,19 @@ class UnoClient {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    // --- Utility Methods ---
+    showToast(message) {
+        const toast = document.getElementById('toastNotification');
+        const toastMessage = document.getElementById('toastMessage');
+        if (toast && toastMessage) {
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
     }
 }
 

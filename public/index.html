@@ -9,6 +9,7 @@
         href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/chat.css">
+    <link rel="stylesheet" href="css/extra.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -22,7 +23,10 @@
                 <span class="separator">|</span>
                 <div class="game-info-top">
                     <span class="info-item top">
-                        <i class="fas fa-door-open"></i> ROOM CODE : <span id="roomIdDisplay" class="value">---</span>
+                        <i class="fas fa-hashtag"></i> ROOM CODE : <span id="roomCodeDisplay" class="value">----</span>
+                        <button id="copyInviteLink" class="icon-btn copy-btn" title="Copy Invite Link" style="display:none; margin-left: 8px; width: 28px; height: 28px;">
+                            <i class="fas fa-link"></i>
+                        </button>
                     </span>
                     <span class="separator">|</span>
                     <span class="info-item top">
@@ -49,8 +53,78 @@
         </div>
 
 
+        <!-- Server Selection Screen -->
+        <div id="serverSelection" class="screen active">
+            <div class="lobby-container">
+                <div class="header">
+                    <div class="logo">
+                        <div class="logo-icon">🃏</div>
+                        <h1 class="game-title">UNO FLIP - Online</h1>
+                    </div>
+                    <p class="game-subtitle">Choose your Region / Server</p>
+                </div>
+
+                <div class="server-cards-container">
+                    <div class="server-card glass" id="serverMain">
+                        <div class="server-icon"><i class="fas fa-server"></i></div>
+                        <h2>Main Server</h2>
+                        <p>Optimized for Best Performance</p>
+                        <span class="server-url">uno.p1ng.me</span>
+                    </div>
+                    <div class="server-card glass" id="serverBackup">
+                        <div class="server-icon"><i class="fas fa-shield-alt"></i></div>
+                        <h2>Backup Server</h2>
+                        <p>Use if Main is down</p>
+                        <span class="server-url">uno.abhishekcodes.tech</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Direct Join Screen -->
+        <div id="directJoin" class="screen">
+            <div class="lobby-container">
+                <div class="header">
+                    <div class="logo">
+                        <div class="logo-icon">💌</div>
+                        <h1 class="game-title">You're Invited!</h1>
+                    </div>
+                    <p class="game-subtitle">Joining Room: <span id="inviteRoomCodeDisplay" class="highlight-text">----</span></p>
+                </div>
+
+                <div class="lobby-content" style="justify-content: center;">
+                    <div class="player-setup card glass" style="max-width: 500px; width: 100%;">
+                        <h2><i class="fas fa-user-check"></i> Enter Name to Join</h2>
+                        <div class="input-group">
+                            <label for="directJoinName">
+                                <i class="fas fa-user"></i> Your Name
+                            </label>
+                            <input type="text" id="directJoinName" placeholder="Enter your name" maxlength="15">
+                        </div>
+
+                        <div class="button-group">
+                            <button id="directJoinBtn" class="btn btn-primary glow" style="width: 100%;">
+                                <i class="fas fa-sign-in-alt"></i> Join Game Now
+                            </button>
+                        </div>
+                        <div class="button-group" style="margin-top: 15px;">
+                            <button id="cancelDirectJoinBtn" class="btn btn-secondary" style="width: 100%;">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+    <div id="toastNotification" class="toast">
+        <i class="fas fa-check-circle"></i> <span id="toastMessage">Copied!</span>
+    </div>
+
+    <!-- Chat Sidebar Overlay -->
         <!-- Lobby Screen -->
-        <div id="lobby" class="screen active">
+        <div id="lobby" class="screen">
             <div class="lobby-container">
                 <div class="header">
                     <div class="logo">
