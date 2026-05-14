@@ -53,28 +53,7 @@
         </div>
 
 
-        <!-- Server Selection Screen -->
-        <div id="serverSelection" class="screen active" style="display: flex; justify-content: center; align-items: center; min-height: 100vh; background: var(--app-bg);">
-            <div class="player-setup card glass" style="max-width: 450px; width: 100%; text-align: center;">
-                <div class="logo-icon" style="font-size: 3rem; margin-bottom: 10px;">🌍</div>
-                <h2 style="font-size: 1.8rem; margin-bottom: 5px;">Select Region / Server</h2>
-                <p style="color: var(--text-muted); margin-bottom: 25px;">Choose a server to connect to.</p>
-                
-                <div class="input-group">
-                    <select id="serverDropdown" style="width: 100%; padding: 15px; border-radius: 12px; background: var(--input-bg); color: var(--text-strong); border: 2px solid var(--input-border); font-size: 16px; outline: none; cursor: pointer;">
-                        <option value="uno.abhishekcodes.tech">Main Server (uno.abhishekcodes.tech)</option>
-                        <option value="uno-dev.p1ng.me">Backup Server (uno-dev.p1ng.me)</option>
-                        <option value="uno.p1ng.me">Development Server (uno.p1ng.me)</option>
-                    </select>
-                </div>
 
-                <div class="button-group" style="margin-top: 25px;">
-                    <button id="serverConfirmBtn" class="btn btn-primary glow" style="width: 100%; justify-content: center;">
-                        Continue <i class="fas fa-arrow-right" style="margin-left: 8px;"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
 
         <!-- Direct Join Screen -->
         <div id="directJoin" class="screen">
@@ -119,8 +98,17 @@
 
     <!-- Chat Sidebar Overlay -->
         <!-- Lobby Screen -->
-        <div id="lobby" class="screen">
-            <div class="lobby-container">
+        <div id="lobby" class="screen active">
+            <div class="lobby-container" style="position: relative;">
+                <!-- Server Selector -->
+                <div style="position: absolute; top: 20px; right: 20px; display: flex; align-items: center; gap: 8px; z-index: 10;">
+                    <i class="fas fa-globe" style="color: var(--text-muted);"></i>
+                    <select id="serverDropdown" style="padding: 6px 12px; border-radius: 8px; background: var(--input-bg); color: var(--text-strong); border: 1px solid var(--input-border); font-size: 14px; outline: none; cursor: pointer;">
+                        <option value="uno.abhishekcodes.tech">Main Server</option>
+                        <option value="uno-dev.p1ng.me">Backup Server</option>
+                        <option value="uno.p1ng.me">Development Server</option>
+                    </select>
+                </div>
                 <div class="header">
                     <div class="logo">
                         <div class="logo-icon">🃏</div>

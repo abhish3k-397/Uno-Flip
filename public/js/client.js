@@ -213,31 +213,22 @@ class UnoClient {
     initializeRouting() {
         const urlParams = new URLSearchParams(window.location.search);
         const inviteRoom = urlParams.get('room');
-        const isServerSelected = urlParams.get('server_selected');
 
-        const serverSelection = document.getElementById('serverSelection');
         const directJoin = document.getElementById('directJoin');
         const lobby = document.getElementById('lobby');
 
         if (inviteRoom) {
             // Direct Join Flow
-            if (serverSelection) serverSelection.classList.remove('active');
             if (lobby) lobby.classList.remove('active');
             if (directJoin) {
                 directJoin.classList.add('active');
                 document.getElementById('inviteRoomCodeDisplay').textContent = inviteRoom;
                 this.inviteRoomCode = inviteRoom; // Store for later use
             }
-        } else if (isServerSelected === '1') {
-            // Arrived from a redirect, skip server selection
-            if (serverSelection) serverSelection.classList.remove('active');
+        } else {
+            // Default Flow: Show Lobby
             if (directJoin) directJoin.classList.remove('active');
             if (lobby) lobby.classList.add('active');
-        } else {
-            // Default Flow: Show Server Selection
-            if (lobby) lobby.classList.remove('active');
-            if (directJoin) directJoin.classList.remove('active');
-            if (serverSelection) serverSelection.classList.add('active');
         }
     }
 
@@ -284,28 +275,29 @@ class UnoClient {
 
         // --- NEW FEATURES EVENT LISTENERS ---
 
-        // Server Selection
-        const serverConfirmBtn = document.getElementById('serverConfirmBtn');
+        // Server Selection Dropdown
         const serverDropdown = document.getElementById('serverDropdown');
         
-        const handleServerSelection = (targetHostname) => {
+        if (serverDropdown) {
+            // Auto-select the current server if it exists in the dropdown options
             const currentHostname = window.location.hostname;
-            const isLocalIP = /^192\.168\.\d{1,3}\.\d{1,3}$|^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$|^172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(currentHostname);
-            
-            // If already on the correct server, or testing locally
-            if (currentHostname === targetHostname || currentHostname === 'localhost' || currentHostname === '127.0.0.1' || isLocalIP) {
-                document.getElementById('serverSelection').classList.remove('active');
-                document.getElementById('lobby').classList.add('active');
-            } else {
-                // Redirect with a flag so we don't ask again
-                window.location.href = `https://${targetHostname}?server_selected=1`;
+            const options = Array.from(serverDropdown.options).map(opt => opt.value);
+            if (options.includes(currentHostname)) {
+                serverDropdown.value = currentHostname;
             }
-        };
 
-        if (serverConfirmBtn && serverDropdown) {
-            serverConfirmBtn.addEventListener('click', () => {
-                const selectedServer = serverDropdown.value;
-                handleServerSelection(selectedServer);
+            // Redirect immediately upon changing the selection
+            serverDropdown.addEventListener('change', (e) => {
+                const targetHostname = e.target.value;
+                const isLocalIP = /^192\.168\.\d{1,3}\.\d{1,3}$|^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$|^172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(currentHostname);
+                
+                // Don't redirect if we are already on that host or testing locally (unless we specifically chose a remote one, but usually we just want to redirect if they change it)
+                if (currentHostname !== targetHostname && currentHostname !== 'localhost' && currentHostname !== '127.0.0.1' && !isLocalIP) {
+                    window.location.href = `https://${targetHostname}`;
+                } else if (currentHostname === 'localhost' || currentHostname === '127.0.0.1' || isLocalIP) {
+                    // For local testing, simulate redirect visually or just redirect anyway to test production
+                    window.location.href = `https://${targetHostname}`;
+                }
             });
         }
 
