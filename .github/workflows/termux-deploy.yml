@@ -4,9 +4,6 @@ on:
   push:
     branches: [main, dev]
 
-permissions:
-  contents: write
-
 jobs:
   # STAGE 1: Quality Check (CI)
   build-and-test:
@@ -29,13 +26,6 @@ jobs:
 
       - name: Build assets
         run: npm run build:assets
-
-      - name: Commit built assets
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git add public/js/bundle.js
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: auto-build bundle.js [skip ci]" && git push origin ${{ github.ref_name }})
 
   # STAGE 2: Deployment (CD)
   deploy:
@@ -75,5 +65,6 @@ jobs:
             
             # Install and restart
             npm install --production
+            npm run build:assets
             pm2 restart uno-flip || pm2 start server/app.js --name "uno-flip"
             pm2 save
