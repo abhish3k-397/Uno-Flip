@@ -148,6 +148,10 @@ class SocketHandler {
                 socket.emit('error', { message: result.message || 'Invalid play' });
                 // Broadcast authoritative game state after reverting/penalizing
                 this.broadcastGameState(data.roomCode, game);
+                
+                // If it was a bot and they got penalized (e.g. for winning with a power card), 
+                // they need to evaluate their hand again.
+                this.triggerBotTurnIfBot(data.roomCode, game);
                 return;
             }
 
