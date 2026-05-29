@@ -940,14 +940,14 @@ class UnoClient {
     onGameCreated(data) {
         this.roomCode = data.roomCode;
         this.showMessage(`🎮 Game created! Room code: ${data.roomCode}`, 'success');
-        document.getElementById('roomIdDisplay').textContent = data.roomCode;
+        document.getElementById('roomCodeDisplay').textContent = data.roomCode;
         this.updateLobby(data);
     }
 
     onJoinSuccess(data) {
         this.roomCode = data.roomCode;
         this.showMessage(`🔗 Joined game: ${data.roomCode}`, 'success');
-        document.getElementById('roomIdDisplay').textContent = data.roomCode;
+        document.getElementById('roomCodeDisplay').textContent = data.roomCode;
         this.updateLobby(data);
         // Lock join controls after successful join
         this.isJoining = false;
@@ -1787,7 +1787,7 @@ class UnoClient {
         this.currentWildCardIndex = null;
         this.currentSide = 'light';
         // Preserve room association by default so host can start again
-        const roomIdEl = document.getElementById('roomIdDisplay');
+        const roomIdEl = document.getElementById('roomCodeDisplay');
         if (!preserveRoom) {
             this.roomCode = null;
             if (roomIdEl) roomIdEl.textContent = '-----';
