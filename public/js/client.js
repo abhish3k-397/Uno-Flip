@@ -1003,6 +1003,7 @@ class UnoClient {
             const badges = [];
             if (player.isHost) badges.push('<span class="host-badge">👑 Host</span>');
             if (player.id === this.playerId) badges.push('<span class="you-badge">👤 You</span>');
+            if (player.isBot) badges.push('<span class="bot-badge" style="background: rgba(139, 92, 246, 0.2); color: #c4b5fd; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem; margin-left: 5px;">🤖 Bot</span>');
             
             playerElement.innerHTML = `
                 <div class="player-info-main">
@@ -1018,27 +1019,48 @@ class UnoClient {
 
         // Show start game button if we're the host and have enough players
         if (data.players && data.players.length >= 1 && data.players[0].id === this.playerId) {
-            this.showStartGameButton();
+            this.showStartGameButton(data.players.length);
         }
     }
 
-    showStartGameButton() {
-        const existingButton = document.getElementById('startGameBtn');
-        if (existingButton) existingButton.remove();
+    showStartGameButton(playerCount = 0) {
+        const lobbyControls = document.querySelector('.lobby-controls');
+        if (!lobbyControls) return;
+        
+        lobbyControls.innerHTML = '';
+        
+        const controlsContainer = document.createElement('div');
+        controlsContainer.style.display = 'flex';
+        controlsContainer.style.flexDirection = 'column';
+        controlsContainer.style.gap = '15px';
+        controlsContainer.style.marginTop = '20px';
+
+        if (playerCount < 6) {
+            const addBotBtn = document.createElement('button');
+            addBotBtn.id = 'addBotBtn';
+            addBotBtn.className = 'btn btn-secondary';
+            addBotBtn.innerHTML = '<i class="fas fa-robot"></i> Add Bot';
+            addBotBtn.onclick = () => this.addBot();
+            addBotBtn.style.width = '100%';
+            addBotBtn.style.padding = '12px';
+            controlsContainer.appendChild(addBotBtn);
+        }
 
         const startButton = document.createElement('button');
         startButton.id = 'startGameBtn';
         startButton.className = 'btn btn-success glow';
         startButton.innerHTML = '<i class="fas fa-rocket"></i> Start Game';
         startButton.onclick = () => this.startGame();
-        startButton.style.marginTop = '20px';
         startButton.style.width = '100%';
         startButton.style.padding = '16px';
         
-        const lobbyControls = document.querySelector('.lobby-controls');
-        if (lobbyControls) {
-            lobbyControls.appendChild(startButton);
-        }
+        controlsContainer.appendChild(startButton);
+        lobbyControls.appendChild(controlsContainer);
+    }
+
+    addBot() {
+        if (!this.roomCode) return;
+        this.socket.emit('addBot', { roomCode: this.roomCode });
     }
 
     startGame() {

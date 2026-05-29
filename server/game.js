@@ -42,7 +42,11 @@ class GameManager {
         // Idempotent join: if this player (by socket id) is already in the game, return game without adding again
         const alreadyInGame = game.players.some(p => p.id === player.id);
         if (!alreadyInGame) {
-            game.addPlayer(player);
+            game.addPlayer({
+                id: player.id,
+                name: player.name,
+                isBot: player.isBot
+            });
         }
         this.playerGameMap.set(player.id, roomCode);
         
@@ -179,7 +183,8 @@ class UnoGame {
             name: playerData.name,
             hand: [],
             hasUno: false,
-            isHost: this.players.length === 0
+            isHost: this.players.length === 0,
+            isBot: playerData.isBot || false
         };
         this.players.push(player);
         return player;

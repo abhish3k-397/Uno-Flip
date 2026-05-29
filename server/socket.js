@@ -22,6 +22,7 @@ class SocketHandler {
             socket.on('chooseWildColor', (data) => this.handleWildColor(socket, data));
             socket.on('playAgain', (data) => this.handlePlayAgain(socket, data));
             socket.on('endTurn', (data) => this.handleEndTurn(socket, data));
+            socket.on('addBot', (data) => this.handleAddBot(socket, data));
 
             // Chat events
             socket.on('chatMessage', (data) => this.handleChatMessage(socket, data));
@@ -119,6 +120,8 @@ class SocketHandler {
             console.log(`🎲 Game started successfully in room: ${data.roomCode}`);
             console.log(`🔄 First turn: ${game.currentPlayer.name}`);
 
+            this.triggerBotTurnIfBot(data.roomCode, game);
+
         } catch (error) {
             console.error(`❌ Error starting game: ${error.message}`);
             socket.emit('error', { message: error.message });
@@ -201,6 +204,8 @@ class SocketHandler {
                 playerId: game.currentPlayer.id,
                 playerName: game.currentPlayer.name
             });
+            
+            this.triggerBotTurnIfBot(data.roomCode, game);
 
         } catch (error) {
             console.error(`❌ Error playing card: ${error.message}`);
@@ -244,6 +249,7 @@ class SocketHandler {
                     playerId: game.currentPlayer.id,
                     playerName: game.currentPlayer.name
                 });
+                this.triggerBotTurnIfBot(data.roomCode, game);
             } else if (drawResult && drawResult.type === 'normal') {
                 // Voluntary normal draw: player may play the drawn card immediately. Do not advance the turn.
                 this.io.to(data.roomCode).emit('cardDrawn', {
@@ -264,6 +270,7 @@ class SocketHandler {
                     playerId: game.currentPlayer.id,
                     playerName: game.currentPlayer.name
                 });
+                this.triggerBotTurnIfBot(data.roomCode, game);
             }
 
         } catch (error) {
@@ -317,6 +324,7 @@ class SocketHandler {
                 playerId: game.currentPlayer.id,
                 playerName: game.currentPlayer.name
             });
+            this.triggerBotTurnIfBot(data.roomCode, game);
 
         } catch (error) {
             console.error(`❌ Error choosing wild color: ${error.message}`);
@@ -352,6 +360,7 @@ class SocketHandler {
                 playerId: game.currentPlayer.id,
                 playerName: game.currentPlayer.name
             });
+            this.triggerBotTurnIfBot(data.roomCode, game);
 
         } catch (error) {
             console.error(`❌ Error ending turn: ${error.message}`);
@@ -472,6 +481,55 @@ class SocketHandler {
                 playerSocket.emit('gameStateUpdate', playerState);
             }
         });
+    }
+
+    triggerBotTurnIfBot(roomCode, game) {
+        if (game.gameOver || !game.gameStarted) return;
+        if (game.currentPlayer && game.currentPlayer.isBot) {
+            setTimeout(() => {
+                // Fetch latest state since game might have changed during timeout
+                const currentGameState = this.gameManager.getGameByRoomCode(roomCode);
+                if (!currentGameState || currentGameState.gameOver) return;
+                
+                const { BotAI } = require('./bot');
+                BotAI.evaluateTurn(currentGameState, this, currentGameState.currentPlayer);
+            }, 1500); // 1.5 seconds "thinking" time
+        }
+    }
+
+    handleAddBot(socket, data) {
+        try {
+            const game = this.gameManager.getGameByRoomCode(data.roomCode);
+            if (!game) return;
+            
+            // Only host can add bots
+            if (game.players[0].id !== socket.id) {
+                socket.emit('error', { message: 'Only the host can add bots' });
+                return;
+            }
+            
+            if (game.players.length >= 6) {
+                socket.emit('error', { message: 'Game is full (max 6 players)' });
+                return;
+            }
+            
+            const { BOT_NAMES } = require('./bot');
+            const botId = 'bot_' + Math.random().toString(36).substr(2, 9);
+            const botName = BOT_NAMES[game.players.length % BOT_NAMES.length] || 'Bot Zeta';
+            
+            this.gameManager.joinGame(data.roomCode, {
+                id: botId,
+                name: botName,
+                isBot: true
+            });
+            
+            this.updateLobby(game.roomCode);
+            console.log(`🤖 Bot ${botName} added to game: ${data.roomCode}`);
+            
+        } catch (error) {
+            console.error(`❌ Error adding bot: ${error.message}`);
+            socket.emit('error', { message: error.message });
+        }
     }
 }
 
