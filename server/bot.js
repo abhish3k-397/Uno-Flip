@@ -3,7 +3,7 @@ const BOT_NAMES = ['Bot Alpha', 'Bot Beta', 'Bot Gamma', 'Bot Delta', 'Bot Echo'
 class BotAI {
     static getValidMoves(game, player) {
         if (!game || !player) return [];
-        const topCard = game.getTopCard();
+        const topCard = game.discardPile[game.discardPile.length - 1];
         return player.hand
             .map((card, index) => ({ card, index }))
             .filter(item => game.canPlayCard(item.card, topCard));
