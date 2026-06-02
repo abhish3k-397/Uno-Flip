@@ -16,8 +16,8 @@ jobs:
           key: ${{ secrets.VPS_KEY }}
           script: |
             cd /home/ubuntu/Uno-Flip-Dev
-            git checkout dev
-            git pull
+            git fetch origin dev
+            git reset --hard origin/dev
             docker compose down
             docker compose build --no-cache
             docker compose up -d
