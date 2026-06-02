@@ -9,5 +9,5 @@ services:
     environment:
       - NODE_ENV=production
     ports:
-      - "${PORT:-3000}:3000"
+      - "${PORT:-3000}:${PORT:-3000}"
     restart: unless-stopped
