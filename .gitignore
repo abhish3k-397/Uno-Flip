@@ -40,3 +40,15 @@ Thumbs.db
 .idea/
 *.swp
 
+
+# DevOps
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/terraform.tfvars
+terraform/.terraform.lock.hcl.bak
+ansible/inventory/hosts.ini
+ansible/group_vars/vault.yml
+ansible/group_vars/terraform.generated.yml
+ansible/.vault_pass
+*.retry
+.venv/

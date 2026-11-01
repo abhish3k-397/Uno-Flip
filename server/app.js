@@ -20,20 +20,34 @@ const activeGamesGauge = new prometheus.Gauge({
     registers: [register]
 });
 
+// Custom metric for connected players (set at scrape time from engine.clientsCount)
+const connectedPlayersGauge = new prometheus.Gauge({
+    name: 'uno_connected_players',
+    help: 'Number of Socket.IO clients currently connected',
+    registers: [register]
+});
+
 class UnoServer {
     constructor() {
         this.app = express();
         this.server = http.createServer(this.app);
+
+        // Use configured allowed origins if non-empty; fall back to '*' so
+        // default behaviour is unchanged when ALLOWED_ORIGINS is not set.
+        const corsOrigin = config.allowedOrigins.length > 0
+            ? config.allowedOrigins
+            : '*';
+
         this.io = socketIo(this.server, {
             cors: {
-                origin: '*',
+                origin: corsOrigin,
                 methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
             }
         });
-        
+
         this.gameManager = new GameManager();
         this.socketHandler = new SocketHandler(this.io, this.gameManager);
-        
+
         this.setupExpress();
         this.setupRoutes();
     }
@@ -67,18 +81,24 @@ class UnoServer {
             res.json({ games });
         });
 
-        // Health check endpoint
+        // Health check endpoint — extended for monitoring without removing existing fields
         this.app.get('/health', (req, res) => {
-            res.json({ status: 'OK', timestamp: new Date().toISOString() });
+            res.json({
+                status: 'OK',
+                application: 'UNO-FLIP',
+                uptime: process.uptime(),
+                timestamp: new Date().toISOString()
+            });
         });
-        
+
         // Prometheus metrics endpoint
         this.app.get('/metrics', async (req, res) => {
             try {
                 // Update custom metrics before serving
                 const games = this.gameManager.getActiveGames();
                 activeGamesGauge.set(games.length);
-                
+                connectedPlayersGauge.set(this.io.engine.clientsCount);
+
                 res.set('Content-Type', register.contentType);
                 res.end(await register.metrics());
             } catch (ex) {
