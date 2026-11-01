@@ -1,0 +1,37 @@
+#cloud-config
+
+hostname: ${hostname}
+manage_etc_hosts: true
+fqdn: ${hostname}.uno.local
+
+users:
+  - name: ${deploy_user}
+    gecos: Deploy User
+    groups: sudo
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${ssh_pub_key}
+    sudo: ALL=(ALL) NOPASSWD:ALL
+
+# Disable root SSH login for security
+disable_root: true
+
+# Update package cache on first boot
+package_update: true
+
+# Install baseline packages needed before Ansible runs
+packages:
+  - python3
+  - python3-apt
+  - curl
+  - ca-certificates
+
+# Ensure SSH is running
+runcmd:
+  - systemctl enable ssh
+  - systemctl start ssh
+
+# Mark cloud-init as complete
+final_message: "Cloud-init complete for ${hostname} after $UPTIME seconds"
+

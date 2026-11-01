@@ -1,0 +1,11 @@
+[app]
+${app_ip}
+
+[monitor]
+${monitor_ip}
+
+[all:vars]
+ansible_user=${ssh_user}
+ansible_python_interpreter=/usr/bin/python3
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+

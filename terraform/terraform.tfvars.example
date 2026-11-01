@@ -1,0 +1,24 @@
+# Copy this file to terraform.tfvars and fill in values.
+# NEVER commit terraform.tfvars — it is gitignored.
+
+# Path to your SSH public key (injected into deploy user on both VMs).
+ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+
+# Debian 12 Bookworm cloud image. This URL downloads ~400 MB on first apply.
+# The image is cached in libvirt's storage pool for subsequent applies.
+debian_cloud_image_url = "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-generic-amd64.qcow2"
+
+# VM sizing — keep low for i3/limited-RAM hosts.
+vm_memory_mb  = 1024
+vm_vcpu       = 1
+vm_disk_bytes = 10737418240   # 10 GiB
+
+# Network
+app_ip          = "192.168.100.10"
+monitor_ip      = "192.168.100.20"
+network_cidr    = "192.168.100.0/24"
+network_gateway = "192.168.100.1"
+
+# TLS — set to true only if you have a real domain and certbot configured.
+enable_tls = false
+
