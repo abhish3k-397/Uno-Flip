@@ -1,0 +1,126 @@
+name: DevOps Lint & Validate
+
+# Triggers on PRs and pushes that touch infrastructure files.
+# This workflow ONLY lints and validates — it never deploys.
+on:
+  push:
+    paths:
+      - "terraform/**"
+      - "ansible/**"
+      - "puppet/**"
+      - "nagios/**"
+      - "scripts/**"
+  pull_request:
+    paths:
+      - "terraform/**"
+      - "ansible/**"
+      - "puppet/**"
+      - "nagios/**"
+      - "scripts/**"
+
+jobs:
+  terraform:
+    name: Terraform Lint & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.6"
+
+      - name: terraform fmt check
+        run: terraform fmt -check -recursive
+        working-directory: terraform
+
+      - name: terraform init (no backend)
+        run: terraform init -backend=false
+        working-directory: terraform
+
+      - name: terraform validate
+        run: terraform validate
+        working-directory: terraform
+
+  ansible:
+    name: Ansible Lint & Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible + ansible-lint
+        run: pip install ansible ansible-lint
+
+      - name: Install Ansible collections
+        run: ansible-galaxy collection install -r requirements.yml
+        working-directory: ansible
+
+      - name: ansible-lint
+        run: ansible-lint
+        working-directory: ansible
+
+      - name: Syntax check — site.yml
+        run: ansible-playbook playbooks/site.yml --syntax-check -i inventory/hosts.ini.example
+        working-directory: ansible
+
+  puppet:
+    name: Puppet Lint & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+
+      - name: Install puppet-lint
+        run: gem install puppet-lint
+
+      - name: puppet-lint
+        run: puppet-lint puppet/
+
+      - name: Install Puppet for parser validate
+        run: |
+          wget -q https://apt.puppet.com/puppet8-release-noble.deb
+          sudo dpkg -i puppet8-release-noble.deb
+          sudo apt-get update -q
+          sudo apt-get install -q -y puppet-agent
+
+      - name: puppet parser validate
+        run: |
+          /opt/puppetlabs/bin/puppet parser validate \
+            puppet/manifests/site.pp \
+            puppet/modules/*/manifests/*.pp
+
+  python-plugins:
+    name: Python Plugin Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile-check Python plugins
+        run: python -m py_compile nagios/plugins/check_uno_socketio.py nagios/plugins/check_uno_metrics.py
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get install -y shellcheck
+
+      - name: ShellCheck scripts
+        run: shellcheck scripts/smoke_test.sh scripts/simulate_failure.sh
+
