@@ -1,0 +1,42 @@
+---
+# Role: common
+# Runs on: all nodes
+# Installs baseline packages, sets timezone, creates Puppet facts directory.
+
+- name: Update apt cache (max 1 hour stale)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - git
+      - ca-certificates
+      - unzip
+      - python3
+      - python3-apt
+      - sudo
+    state: present
+
+- name: Set system timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Create Puppet facts directory
+  ansible.builtin.file:
+    path: /etc/puppetlabs/facter/facts.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create Puppet code directory
+  ansible.builtin.file:
+    path: "{{ puppet_dest }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+

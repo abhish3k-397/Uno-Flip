@@ -1,0 +1,106 @@
+---
+# Role: uno_app
+# Runs on: app node
+# Clones/updates the UNO-FLIP repository, runs npm build, restarts service.
+# Uses block/rescue for automatic rollback on failure.
+
+- name: Check if app directory already exists (for rollback target)
+  ansible.builtin.stat:
+    path: "{{ uno_app_dir }}/.git"
+  register: app_git_dir
+
+- name: Record current git revision (for rollback)
+  ansible.builtin.command:
+    cmd: git rev-parse HEAD
+    chdir: "{{ uno_app_dir }}"
+  register: previous_rev
+  changed_when: false
+  when: app_git_dir.stat.exists
+
+- name: Deploy application with rollback on failure
+  block:
+    - name: Ensure app parent directory exists with correct ownership
+      ansible.builtin.file:
+        path: /opt/uno-flip
+        state: directory
+        owner: uno
+        group: uno
+        mode: "0750"
+
+    - name: Clone or update repository
+      ansible.builtin.git:
+        repo: "{{ uno_repo_url }}"
+        dest: "{{ uno_app_dir }}"
+        version: "{{ uno_repo_version }}"
+        force: true
+      become_user: uno
+
+    - name: Install Node.js production dependencies
+      ansible.builtin.command:
+        cmd: npm ci --omit=dev
+        chdir: "{{ uno_app_dir }}"
+      become_user: uno
+      # esbuild is in dependencies (not devDependencies) so --omit=dev is fine
+      changed_when: true  # npm ci always runs; track as changed
+
+    - name: Build frontend assets (always — bundle.js can be stale)
+      ansible.builtin.command:
+        cmd: npm run build:assets
+        chdir: "{{ uno_app_dir }}"
+      become_user: uno
+      changed_when: true  # intentionally always runs
+
+    - name: Restart uno-flip service
+      ansible.builtin.systemd:
+        name: uno-flip
+        state: restarted
+
+    - name: Wait for health endpoint to respond OK
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:3000/health"
+        method: GET
+        status_code: 200
+        return_content: true
+      register: health_check
+      until: >
+        health_check.status == 200 and
+        '"status":"OK"' in health_check.content or
+        health_check.json is defined and health_check.json.status == 'OK'
+      retries: 15
+      delay: 2
+
+  rescue:
+    - name: ROLLBACK — checkout previous revision
+      ansible.builtin.command:
+        cmd: git checkout "{{ previous_rev.stdout }}"
+        chdir: "{{ uno_app_dir }}"
+      become_user: uno
+      when: previous_rev is defined and previous_rev.stdout is defined
+
+    - name: ROLLBACK — reinstall dependencies at previous revision
+      ansible.builtin.command:
+        cmd: npm ci --omit=dev
+        chdir: "{{ uno_app_dir }}"
+      become_user: uno
+      when: previous_rev is defined and previous_rev.stdout is defined
+
+    - name: ROLLBACK — rebuild assets at previous revision
+      ansible.builtin.command:
+        cmd: npm run build:assets
+        chdir: "{{ uno_app_dir }}"
+      become_user: uno
+      when: previous_rev is defined and previous_rev.stdout is defined
+
+    - name: ROLLBACK — restart service at previous revision
+      ansible.builtin.systemd:
+        name: uno-flip
+        state: restarted
+      when: previous_rev is defined and previous_rev.stdout is defined
+
+    - name: ROLLBACK — fail the play with a clear message
+      ansible.builtin.fail:
+        msg: >
+          Deployment FAILED. Rolled back to {{ previous_rev.stdout | default('unknown') }}.
+          Check the health endpoint and service logs:
+            journalctl -u uno-flip -n 50
+

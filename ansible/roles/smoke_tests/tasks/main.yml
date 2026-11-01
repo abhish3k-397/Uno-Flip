@@ -1,0 +1,47 @@
+---
+# Role: smoke_tests
+# Runs on: localhost (control node)
+# Verifies the app VM is serving correctly and internal endpoints are protected.
+
+- name: "SMOKE: GET /health returns 200 with status=OK"
+  ansible.builtin.uri:
+    url: "http://{{ app_ip }}/health"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: health_resp
+  failed_when: >
+    health_resp.status != 200 or
+    (health_resp.json is defined and health_resp.json.status != 'OK')
+
+- name: "SMOKE: GET / returns HTML containing 'UNO FLIP'"
+  ansible.builtin.uri:
+    url: "http://{{ app_ip }}/"
+    method: GET
+    status_code: 200
+    return_content: true
+  register: homepage_resp
+  failed_when: "'UNO FLIP' not in homepage_resp.content | string"
+
+- name: "SMOKE: GET /metrics returns 403 from control node (nginx restriction)"
+  ansible.builtin.uri:
+    url: "http://{{ app_ip }}/metrics"
+    method: GET
+    status_code: 403
+  register: metrics_resp
+
+- name: "SMOKE: GET /api/games returns 403 from control node (nginx restriction)"
+  ansible.builtin.uri:
+    url: "http://{{ app_ip }}/api/games"
+    method: GET
+    status_code: 403
+  register: apigames_resp
+
+- name: Print smoke test summary
+  ansible.builtin.debug:
+    msg:
+      - "✅ /health  → {{ health_resp.status }} (status={{ health_resp.json.status | default('?') }})"
+      - "✅ /        → {{ homepage_resp.status }} (contains 'UNO FLIP')"
+      - "✅ /metrics → {{ metrics_resp.status }} (403 as expected)"
+      - "✅ /api/games → {{ apigames_resp.status }} (403 as expected)"
+

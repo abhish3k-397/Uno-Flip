@@ -1,0 +1,27 @@
+---
+# Force immediate Puppet apply on all nodes.
+# Usage: ansible-playbook playbooks/converge.yml
+
+- name: Force Puppet convergence on all nodes
+  hosts: all
+  become: true
+  tasks:
+    - name: Start puppet-apply.service (oneshot — runs apply immediately)
+      ansible.builtin.systemd:
+        name: puppet-apply.service
+        state: started
+
+    - name: Wait for puppet apply to finish
+      ansible.builtin.command: systemctl is-active puppet-apply.service
+      register: puppet_state
+      until: puppet_state.stdout != "activating"
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: Check puppet apply did not hard-fail
+      ansible.builtin.command: systemctl is-failed puppet-apply.service
+      register: puppet_failed
+      changed_when: false
+      failed_when: puppet_failed.stdout == "failed"
+

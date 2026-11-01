@@ -1,0 +1,11 @@
+---
+# Smoke test playbook — runs from control node against the app VM.
+# Usage: ansible-playbook playbooks/verify.yml
+
+- name: Run smoke tests
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - smoke_tests
+

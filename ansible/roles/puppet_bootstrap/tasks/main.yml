@@ -1,0 +1,130 @@
+---
+# Role: puppet_bootstrap
+# Runs on: all nodes
+# Installs puppet-agent, syncs puppet code, writes external facts,
+# installs the puppet-apply systemd timer, and runs one initial puppet apply.
+
+# ─── 1. Install Puppet agent ──────────────────────────────────────────────────
+
+- name: Add Puppet 8 apt release package
+  ansible.builtin.apt:
+    deb: "https://apt.puppet.com/puppet8-release-bookworm.deb"
+    state: present
+
+- name: Update apt cache after adding Puppet repo
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install puppet-agent
+  ansible.builtin.apt:
+    name: puppet-agent
+    state: present
+
+# ─── 2. Sync Puppet code to /etc/uno-puppet ──────────────────────────────────
+
+- name: Synchronise Puppet code to node
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../../puppet/"
+    dest: "{{ puppet_dest }}/"
+    delete: true
+    recursive: true
+    rsync_opts:
+      - "--exclude=.git"
+  notify: Run puppet apply
+
+# ─── 3. Write external facts ──────────────────────────────────────────────────
+
+- name: Write Facter external facts
+  ansible.builtin.copy:
+    dest: /etc/puppetlabs/facter/facts.d/uno.yaml
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      ---
+      uno_role: "{{ 'app' if inventory_hostname in groups['app'] else 'monitor' }}"
+      app_ip: "{{ app_ip }}"
+      monitor_ip: "{{ monitor_ip }}"
+      uno_repo_dir: "{{ uno_app_dir }}"
+      enable_tls: {{ enable_tls | lower }}
+
+# ─── 4. Write Nagios htpasswd (secrets — Puppet enforces perms only) ──────────
+
+- name: Generate Nagios htpasswd file (monitor node only)
+  ansible.builtin.copy:
+    dest: /etc/nagios4/htpasswd.users
+    owner: root
+    group: www-data
+    mode: "0640"
+    content: "{{ 'nagiosadmin:' + vault_nagios_admin_password | password_hash('apr_md5') }}\n"
+  when: inventory_hostname in groups['monitor']
+  no_log: true  # prevent password from appearing in output
+
+# ─── 5. Install puppet-apply systemd service + timer ─────────────────────────
+
+- name: Install puppet-apply.service (oneshot unit)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/puppet-apply.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Puppet apply (masterless convergence)
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      ExecStart={{ puppet_bin }} apply {{ puppet_manifest }} \
+        --modulepath={{ puppet_modulepath }} \
+        --detailed-exitcodes \
+        --logdest=journald
+      # Exit codes: 0=no changes, 2=changes made, 1=error, 4=failures, 6=changes+failures
+      SuccessExitStatus=0 2
+      StandardOutput=journal
+      StandardError=journal
+  notify: Reload systemd
+
+- name: Install puppet-apply.timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/puppet-apply.timer
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Run Puppet apply every 5 minutes
+
+      [Timer]
+      OnBootSec={{ puppet_boot_delay }}
+      OnUnitActiveSec={{ puppet_run_interval }}
+      Unit=puppet-apply.service
+
+      [Install]
+      WantedBy=timers.target
+  notify: Reload systemd
+
+- name: Flush handlers (ensure systemd reload happens before enable)
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start puppet-apply.timer
+  ansible.builtin.systemd:
+    name: puppet-apply.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# ─── 6. Run one immediate puppet apply ────────────────────────────────────────
+
+- name: Run puppet apply now (exit 0=no changes, 2=changes OK; 1/4/6=fail)
+  ansible.builtin.command: >
+    {{ puppet_bin }} apply {{ puppet_manifest }}
+    --modulepath={{ puppet_modulepath }}
+    --detailed-exitcodes
+    --logdest=journald
+  register: puppet_apply_result
+  # 0 = no changes, 2 = changes applied — both are success
+  failed_when: puppet_apply_result.rc not in [0, 2]
+  changed_when: puppet_apply_result.rc == 2
+

@@ -1,0 +1,59 @@
+---
+# Full bootstrap + deploy playbook.
+# Run order: common → puppet_bootstrap → deploy app → run puppet → smoke tests.
+# Usage: ansible-playbook playbooks/site.yml
+
+- name: Bootstrap all nodes (common packages + timezone)
+  hosts: all
+  become: true
+  tags: [bootstrap, common]
+  roles:
+    - common
+
+- name: Bootstrap Puppet on all nodes
+  hosts: all
+  become: true
+  tags: [bootstrap, puppet]
+  roles:
+    - puppet_bootstrap
+
+- name: Deploy UNO-FLIP application
+  hosts: app
+  become: true
+  tags: [deploy, app]
+  roles:
+    - uno_app
+
+- name: Force Puppet convergence on all nodes
+  hosts: all
+  become: true
+  tags: [converge]
+  tasks:
+    - name: Run puppet apply now and wait for it to finish
+      ansible.builtin.systemd:
+        name: puppet-apply.service
+        state: started
+      register: puppet_start
+
+    - name: Wait for puppet-apply service to become inactive (finished)
+      ansible.builtin.command: systemctl is-active puppet-apply.service
+      register: puppet_state
+      until: puppet_state.stdout == "inactive" or puppet_state.stdout == "failed"
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: Fail if puppet apply reported a hard error
+      ansible.builtin.command: systemctl is-failed puppet-apply.service
+      register: puppet_failed
+      changed_when: false
+      failed_when: puppet_failed.stdout == "failed"
+
+- name: Run smoke tests
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [verify, smoke]
+  roles:
+    - smoke_tests
+

@@ -1,0 +1,19 @@
+---
+# Application-only deploy playbook (skips bootstrap).
+# Usage: ansible-playbook playbooks/deploy.yml
+
+- name: Deploy UNO-FLIP application
+  hosts: app
+  become: true
+  tags: [deploy]
+  roles:
+    - uno_app
+
+- name: Run smoke tests
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags: [verify, smoke]
+  roles:
+    - smoke_tests
+

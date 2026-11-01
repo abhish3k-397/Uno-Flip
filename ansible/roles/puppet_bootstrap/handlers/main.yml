@@ -1,0 +1,15 @@
+---
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Run puppet apply
+  ansible.builtin.command: >
+    {{ puppet_bin }} apply {{ puppet_manifest }}
+    --modulepath={{ puppet_modulepath }}
+    --detailed-exitcodes
+    --logdest=journald
+  register: puppet_handler_result
+  failed_when: puppet_handler_result.rc not in [0, 2]
+  changed_when: puppet_handler_result.rc == 2
+

@@ -1,0 +1,12 @@
+---
+# Ansible Vault — copy to vault.yml, fill in real values, then encrypt:
+#   ansible-vault encrypt ansible/group_vars/vault.yml
+#
+# The vault password should be stored in ansible/.vault_pass (gitignored):
+#   echo "your-password-here" > ansible/.vault_pass
+#   chmod 600 ansible/.vault_pass
+
+# Password for the Nagios web UI (nagiosadmin user).
+# Used to generate /etc/nagios4/htpasswd.users on the monitor VM.
+vault_nagios_admin_password: "CHANGE_ME_use_ansible_vault"
+
