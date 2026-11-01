@@ -1,0 +1,50 @@
+<%- | String $monitor_ip | -%>
+# Managed by Puppet — do not edit manually.
+# Changes will be overwritten by puppet-apply.timer within 5 minutes.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80 default_server;
+    server_name _;
+
+    # WebSocket upgrade path for Socket.IO (long-lived connections)
+    location /socket.io/ {
+        proxy_pass         http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header   Upgrade    $http_upgrade;
+        proxy_set_header   Connection $connection_upgrade;
+        proxy_set_header   Host       $host;
+        proxy_set_header   X-Real-IP  $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # Internal-only endpoints.
+    # /api/games leaks every room code (room code == join credential).
+    # /metrics is Prometheus data, not for public consumption.
+    location ~ ^/(metrics|api/games)$ {
+        allow 127.0.0.1;
+        allow <%= $monitor_ip %>;
+        deny  all;
+        proxy_pass       http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+    }
+
+    # /health is public so Nagios and load balancers can reach it directly.
+    # All other requests proxied normally.
+    location / {
+        proxy_pass         http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header   Host              $host;
+        proxy_set_header   X-Real-IP         $remote_addr;
+        proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto $scheme;
+    }
+}
+

@@ -1,0 +1,17 @@
+<%- | | -%>
+# Managed by Puppet — do not edit manually.
+# Local NRPE command definitions for uno-app node.
+
+# System checks using standard nagios-plugins
+command[check_load]=/usr/lib/nagios/plugins/check_load -w 1.5,1.2,1.0 -c 3,2.5,2
+command[check_disk_root]=/usr/lib/nagios/plugins/check_disk -w 20% -c 10% -p /
+command[check_procs_node]=/usr/lib/nagios/plugins/check_procs -c 1:5 -C node
+
+# Service state checks via check_systemd (nagios-plugins-contrib)
+command[check_uno_service]=/usr/lib/nagios/plugins/check_systemd -u uno-flip
+command[check_nginx_service]=/usr/lib/nagios/plugins/check_systemd -u nginx
+
+# Memory check using check_mem from nagios-plugins-contrib
+# Warns at <20% free, critical at <10% free
+command[check_mem]=/usr/lib/nagios/plugins/check_mem -f -w 20 -c 10
+
