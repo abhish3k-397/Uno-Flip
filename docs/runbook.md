@@ -139,3 +139,4 @@ ssh deploy@192.168.100.10 "curl -s http://127.0.0.1:3000/api/games"
 # Nagios config validation
 ssh deploy@192.168.100.20 "sudo nagios4 -v /etc/nagios4/nagios.cfg"
 ```
+

@@ -12,12 +12,11 @@ class nrpe {
     ensure => installed,
   }
 
-  package { 'nagios-plugins':
+  package { 'monitoring-plugins':
     ensure => installed,
   }
 
-  # check_systemd is in nagios-plugins-contrib on Debian
-  package { 'nagios-plugins-contrib':
+  package { ['monitoring-plugins-contrib', 'monitoring-plugins-systemd']:
     ensure => installed,
   }
 

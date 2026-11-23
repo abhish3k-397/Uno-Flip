@@ -4,22 +4,16 @@ uno_repo_url:     "https://github.com/abhish3k-397/Uno-Flip.git"
 uno_repo_version: "main"
 uno_app_dir:      "/opt/uno-flip/app"
 
-# ─── Puppet ───────────────────────────────────────────────────────────────────
-puppet_dest:       /etc/uno-puppet
-puppet_manifest:   /etc/uno-puppet/manifests/site.pp
-puppet_modulepath: /etc/uno-puppet/modules
-puppet_bin:        /opt/puppetlabs/bin/puppet
-
-# Puppet timer intervals
-puppet_boot_delay:    "1min"
-puppet_run_interval:  "5min"
+# ─── Puppet (server-agent mode) ───────────────────────────────────────────────
+puppet_bin: /opt/puppetlabs/bin/puppet
 
 # ─── System ───────────────────────────────────────────────────────────────────
 timezone: "Asia/Kolkata"
+vault_nagios_admin_password: "adminpassword"
 
-# ─── Runtime (overridden by terraform.generated.yml) ──────────────────────────
-# Fallback values — normally set by Terraform output.
-app_ip:     "192.168.100.10"
-monitor_ip: "192.168.100.20"
-enable_tls: false
-
+# ─── Runtime ──────────────────────────────────────────────────────────────────
+app_ip:            "192.168.122.17"
+monitor_ip:        "192.168.122.20"
+puppet_server:     "192.168.122.1"
+puppet_server_port: 8140
+enable_tls:        false

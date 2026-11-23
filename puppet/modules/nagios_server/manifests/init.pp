@@ -5,13 +5,25 @@
 
 class nagios_server {
 
-  $app_ip     = $facts['app_ip']
+  $app_nodes = $facts['app_nodes'] ? {
+    undef   => [ { 'name' => 'debian-1', 'ip' => '192.168.122.17' } ],
+    default => $facts['app_nodes'],
+  }
   $monitor_ip = $facts['monitor_ip']
 
   # ─── Packages ─────────────────────────────────────────────────────────────
 
-  package { ['nagios4', 'nagios-plugins', 'nagios-nrpe-plugin', 'apache2', 'python3', 'python3-venv', 'python3-pip']:
+  package { ['nagios4', 'monitoring-plugins', 'nagios-nrpe-plugin', 'apache2', 'python3', 'python3-socketio', 'python3-websocket']:
     ensure => installed,
+  }
+
+  # ─── Enable Apache CGI module for Nagios web CGIs ───────────────────────
+
+  exec { 'enable_apache_cgi':
+    command => '/usr/sbin/a2enmod cgi',
+    creates => '/etc/apache2/mods-enabled/cgi.load',
+    require => Package['apache2'],
+    notify  => Service['apache2'],
   }
 
   # ─── Services ─────────────────────────────────────────────────────────────
@@ -41,7 +53,7 @@ class nagios_server {
     group   => 'nagios',
     mode    => '0644',
     content => epp('nagios_server/uno.cfg.epp', {
-      app_ip     => $app_ip,
+      app_nodes  => $app_nodes,
       monitor_ip => $monitor_ip,
     }),
     require => Package['nagios4'],
@@ -67,7 +79,7 @@ class nagios_server {
     require => Package['nagios4'],
   }
 
-  # ─── Plugin venv for python-socketio ─────────────────────────────────────
+  # ─── Custom plugin files ──────────────────────────────────────────────────
 
   file { '/usr/local/lib/nagios-plugins':
     ensure => directory,
@@ -76,27 +88,13 @@ class nagios_server {
     mode   => '0755',
   }
 
-  exec { 'create_nagios_plugin_venv':
-    command => '/usr/bin/python3 -m venv /usr/local/lib/nagios-plugins/venv',
-    creates => '/usr/local/lib/nagios-plugins/venv/bin/python',
-    require => [Package['python3-venv'], File['/usr/local/lib/nagios-plugins']],
-  }
-
-  exec { 'install_socketio_in_venv':
-    command => '/usr/local/lib/nagios-plugins/venv/bin/pip install python-socketio[client] websocket-client',
-    creates => '/usr/local/lib/nagios-plugins/venv/lib/python3.11/site-packages/socketio',
-    require => Exec['create_nagios_plugin_venv'],
-  }
-
-  # ─── Custom plugin files ──────────────────────────────────────────────────
-
   file { '/usr/local/lib/nagios-plugins/check_uno_socketio.py':
     ensure  => file,
     owner   => 'root',
     group   => 'root',
     mode    => '0755',
     source  => 'puppet:///modules/nagios_server/check_uno_socketio.py',
-    require => Exec['install_socketio_in_venv'],
+    require => [Package['python3-socketio'], File['/usr/local/lib/nagios-plugins']],
   }
 
   file { '/usr/local/lib/nagios-plugins/check_uno_metrics.py':
@@ -115,5 +113,32 @@ class nagios_server {
     unless  => '/usr/sbin/ufw status | /bin/grep -q "80/tcp.*ALLOW"',
     require => Class['base'],
   }
-}
 
+  # ─── Root redirect to /nagios4/ ───────────────────────────────────────────
+
+  file { '/etc/apache2/conf-available/nagios-redirect.conf':
+    ensure  => file,
+    owner   => 'root',
+    group   => 'root',
+    mode    => '0644',
+    content => "RedirectMatch ^/$ /nagios4/\n",
+    require => Package['apache2'],
+    notify  => Service['apache2'],
+  }
+
+  file { '/etc/apache2/conf-enabled/nagios-redirect.conf':
+    ensure  => link,
+    target  => '/etc/apache2/conf-available/nagios-redirect.conf',
+    require => File['/etc/apache2/conf-available/nagios-redirect.conf'],
+    notify  => Service['apache2'],
+  }
+
+  file { '/var/www/html/index.html':
+    ensure  => file,
+    owner   => 'www-data',
+    group   => 'www-data',
+    mode    => '0644',
+    content => "<!DOCTYPE html>\n<html>\n<head>\n  <meta http-equiv=\"refresh\" content=\"0; url=/nagios4/\">\n  <script>window.location.href = '/nagios4/';</script>\n  <title>Redirecting to Nagios 4</title>\n</head>\n<body>\n  <p>Redirecting to <a href=\"/nagios4/\">Nagios 4 Monitoring Dashboard</a>...</p>\n</body>\n</html>\n",
+    require => Package['apache2'],
+  }
+}

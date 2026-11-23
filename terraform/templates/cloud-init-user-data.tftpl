@@ -1,37 +1,52 @@
 #cloud-config
 
 hostname: ${hostname}
-manage_etc_hosts: true
-fqdn: ${hostname}.uno.local
+manage_etc_hosts: false
 
 users:
   - name: ${deploy_user}
-    gecos: Deploy User
-    groups: sudo
+    gecos: Debian Automation User
+    groups: [sudo, adm]
     shell: /bin/bash
-    lock_passwd: true
+    plain_text_passwd: ${user_password}
+    lock_passwd: false
     ssh_authorized_keys:
       - ${ssh_pub_key}
     sudo: ALL=(ALL) NOPASSWD:ALL
 
-# Disable root SSH login for security
-disable_root: true
+chpasswd:
+  list: |
+    ${deploy_user}:${user_password}
+  expire: False
 
-# Update package cache on first boot
-package_update: true
+disable_root: false
 
-# Install baseline packages needed before Ansible runs
-packages:
-  - python3
-  - python3-apt
-  - curl
-  - ca-certificates
+# Write /etc/hosts and puppet.conf so the agent knows the server before first run
+write_files:
+  - path: /etc/hosts
+    permissions: '0644'
+    owner: root:root
+    content: |
+      127.0.0.1 localhost
+      127.0.1.1 ${hostname}
+      ${puppet_server} puppet openvox-master.lpu.com
 
-# Ensure SSH is running
+  - path: /etc/puppetlabs/puppet/puppet.conf
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [main]
+      server      = puppet
+      serverport  = ${puppet_port}
+      environment = production
+
+      [agent]
+      runinterval = 300
+      report      = true
+      certname    = ${hostname}
+
 runcmd:
   - systemctl enable ssh
   - systemctl start ssh
 
-# Mark cloud-init as complete
 final_message: "Cloud-init complete for ${hostname} after $UPTIME seconds"
-

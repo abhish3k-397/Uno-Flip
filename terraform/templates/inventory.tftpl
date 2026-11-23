@@ -1,11 +1,11 @@
 [app]
-${app_ip}
+%{ for i, ip in app_ips ~}
+${ip} ansible_user=debian-${i + 1}
+%{ endfor ~}
 
 [monitor]
-${monitor_ip}
+${monitor_ip} ansible_user=${monitor_user}
 
 [all:vars]
-ansible_user=${ssh_user}
 ansible_python_interpreter=/usr/bin/python3
 ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
-

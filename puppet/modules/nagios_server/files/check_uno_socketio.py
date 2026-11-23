@@ -1,4 +1,4 @@
-#!/usr/local/lib/nagios-plugins/venv/bin/python
+#!/usr/bin/env python3
 """
 check_uno_socketio.py — Nagios plugin for UNO-FLIP Socket.IO probe.
 

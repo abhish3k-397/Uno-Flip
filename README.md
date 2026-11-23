@@ -74,6 +74,17 @@ UNO-FLIP/
 └── package.json
 ```
 
+## DevOps Infrastructure (Terraform + Ansible + Puppet + Nagios)
+
+The repository includes a complete automated Infrastructure-as-Code and configuration management stack:
+* **Infrastructure**: [Terraform](terraform/) provisions KVM/libvirt VMs and cloud-init images.
+* **Orchestration & Release**: [Ansible](ansible/) bootstraps agents and handles zero-downtime application deployments.
+* **Configuration Management**: [Puppet / OpenVox](puppet/) continuously enforces steady state (Node.js 20, Nginx reverse proxy, systemd units, UFW firewall).
+* **Monitoring**: [Nagios](nagios/) and custom synthetic Socket.IO probes.
+
+For step-by-step instructions on provisioning and scaling new VMs, see the **[VM Provisioning Guide](docs/vm-provisioning-guide.md)**.
+For operational recovery and troubleshooting, see the **[Runbook](docs/runbook.md)**.
+
 ## License
 
 Distributed under the MIT License.

@@ -66,7 +66,7 @@ fi
 
 # Test 5: Port 3000 is blocked externally
 echo "5. Port 3000 blocked externally (expect refused/timeout)"
-if ! nc -zv "${APP_IP}" 3000 2>/dev/null; then
+if ! nc -w 2 -zv "${APP_IP}" 3000 2>/dev/null; then
     echo "  ✅ Port 3000 is not accessible from host (ufw working)"
     PASS=$((PASS + 1))
 else

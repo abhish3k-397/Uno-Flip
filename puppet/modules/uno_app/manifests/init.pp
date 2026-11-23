@@ -8,10 +8,17 @@ class uno_app {
 
   # ─── Node.js 20 via NodeSource ───────────────────────────────────────────
 
+  file { '/etc/apt/keyrings':
+    ensure => directory,
+    owner  => 'root',
+    group  => 'root',
+    mode   => '0755',
+  }
+
   exec { 'nodesource_gpg_key':
     command => '/usr/bin/curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | /usr/bin/gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg',
     creates => '/etc/apt/keyrings/nodesource.gpg',
-    require => Package['curl'],
+    require => [Package['curl'], File['/etc/apt/keyrings']],
   }
 
   file { '/etc/apt/sources.list.d/nodesource.list':
@@ -122,20 +129,24 @@ class uno_app {
     before      => Service['uno-flip'],
   }
 
-  # ─── Service (only enforce running if app dir exists) ────────────────────
-  # On first bootstrap, Ansible runs puppet apply BEFORE deploying code.
-  # The app directory won't exist yet — we guard with onlyif to avoid a
-  # failed start that would make puppet exit code 4 (resource failures).
-
-  service { 'uno-flip':
-    ensure  => running,
-    enable  => true,
+  # ─── Service (steady state: ensure running if code is deployed) ──────────
+  exec { 'ensure_uno_flip_running':
+    command => '/bin/systemctl start uno-flip',
+    onlyif  => [
+      '/usr/bin/test -f /opt/uno-flip/app/server/app.js',
+      '/usr/bin/test "$(/bin/systemctl is-active uno-flip)" != "active"',
+    ],
     require => [
       File['/etc/systemd/system/uno-flip.service'],
       Exec['daemon_reload_uno'],
       Package['nodejs'],
       File['/etc/uno-flip/uno-flip.env'],
     ],
+  }
+
+  service { 'uno-flip':
+    enable  => true,
+    require => File['/etc/systemd/system/uno-flip.service'],
   }
 
   # ─── ufw rules for app node ──────────────────────────────────────────────

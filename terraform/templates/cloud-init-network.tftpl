@@ -1,12 +1,17 @@
 version: 2
 ethernets:
-  ${interface}:
+  all-en:
+    match:
+      name: "en*"
     dhcp4: false
     addresses:
       - ${ip_address}/${prefix}
-    gateway4: ${gateway}
+    routes:
+      - to: default
+        via: ${gateway}
     nameservers:
       addresses:
         - 8.8.8.8
         - 1.1.1.1
+
 

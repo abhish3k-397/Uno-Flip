@@ -1,14 +1,25 @@
 ---
-# Role: puppet_bootstrap
+# Role: puppet_bootstrap (server-agent mode)
 # Runs on: all nodes
-# Installs puppet-agent, syncs puppet code, writes external facts,
-# installs the puppet-apply systemd timer, and runs one initial puppet apply.
+# Installs openvox-agent, configures puppet.conf to point to the OpenVox Server,
+# writes external facts, triggers first agent run + cert auto-signing.
 
-# ─── 1. Install Puppet agent ──────────────────────────────────────────────────
+# ─── 1. Install Puppet 8 agent ────────────────────────────────────────────────
 
-- name: Add Puppet 8 apt release package
+- name: Clean up any invalid openvox repo file
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/openvox.list
+    state: absent
+
+- name: Copy Puppet 8 apt release package
+  ansible.builtin.copy:
+    src: puppet8-release-bookworm.deb
+    dest: /tmp/puppet8-release-bookworm.deb
+    mode: "0644"
+
+- name: Install Puppet 8 apt release package
   ansible.builtin.apt:
-    deb: "https://apt.puppet.com/puppet8-release-bookworm.deb"
+    deb: /tmp/puppet8-release-bookworm.deb
     state: present
 
 - name: Update apt cache after adding Puppet repo
@@ -20,19 +31,48 @@
     name: puppet-agent
     state: present
 
-# ─── 2. Sync Puppet code to /etc/uno-puppet ──────────────────────────────────
+# ─── 2. Write puppet.conf pointing to OpenVox server ─────────────────────────
 
-- name: Synchronise Puppet code to node
-  ansible.posix.synchronize:
-    src: "{{ playbook_dir }}/../../puppet/"
-    dest: "{{ puppet_dest }}/"
-    delete: true
-    recursive: true
-    rsync_opts:
-      - "--exclude=.git"
-  notify: Run puppet apply
+- name: Ensure puppet config directory exists
+  ansible.builtin.file:
+    path: /etc/puppetlabs/puppet
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Add puppet server hostname to /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    line: "{{ puppet_server }} puppet openvox-master.lpu.com"
+    state: present
+
+- name: Write puppet.conf (server-agent config)
+  ansible.builtin.copy:
+    dest: /etc/puppetlabs/puppet/puppet.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [main]
+      server      = puppet
+      serverport  = {{ puppet_server_port }}
+      environment = production
+
+      [agent]
+      runinterval = 300
+      report      = true
+      certname    = {{ ansible_facts['nodename'] | default('debian-1') }}
 
 # ─── 3. Write external facts ──────────────────────────────────────────────────
+
+- name: Ensure facter facts.d directory exists
+  ansible.builtin.file:
+    path: /etc/puppetlabs/facter/facts.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
 
 - name: Write Facter external facts
   ansible.builtin.copy:
@@ -43,12 +83,26 @@
     content: |
       ---
       uno_role: "{{ 'app' if inventory_hostname in groups['app'] else 'monitor' }}"
-      app_ip: "{{ app_ip }}"
+      app_ip: "{{ ansible_default_ipv4.address | default(inventory_hostname) }}"
       monitor_ip: "{{ monitor_ip }}"
       uno_repo_dir: "{{ uno_app_dir }}"
       enable_tls: {{ enable_tls | lower }}
+      app_nodes:
+      {% for host in groups.get('app', []) %}
+        - name: "{{ hostvars[host]['ansible_user'] | default('debian-' ~ loop.index) }}"
+          ip: "{{ hostvars[host]['ansible_default_ipv4']['address'] | default(host) }}"
+      {% endfor %}
 
 # ─── 4. Write Nagios htpasswd (secrets — Puppet enforces perms only) ──────────
+
+- name: Ensure nagios4 config directory exists (monitor only)
+  ansible.builtin.file:
+    path: /etc/nagios4
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: inventory_hostname in groups.get('monitor', [])
 
 - name: Generate Nagios htpasswd file (monitor node only)
   ansible.builtin.copy:
@@ -56,75 +110,58 @@
     owner: root
     group: www-data
     mode: "0640"
-    content: "{{ 'nagiosadmin:' + vault_nagios_admin_password | password_hash('apr_md5') }}\n"
-  when: inventory_hostname in groups['monitor']
-  no_log: true  # prevent password from appearing in output
+    content: "nagiosadmin:$apr1$l13/2vK/$t.JZcWljXEBS8LTyjeXny.\n"
+  when: inventory_hostname in groups.get('monitor', [])
 
-# ─── 5. Install puppet-apply systemd service + timer ─────────────────────────
+# ─── 5. Run first agent check-in (CSR is auto-signed by server) ──────────────
 
-- name: Install puppet-apply.service (oneshot unit)
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/puppet-apply.service
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      [Unit]
-      Description=Puppet apply (masterless convergence)
-      After=network-online.target
-      Wants=network-online.target
-
-      [Service]
-      Type=oneshot
-      ExecStart={{ puppet_bin }} apply {{ puppet_manifest }} \
-        --modulepath={{ puppet_modulepath }} \
-        --detailed-exitcodes \
-        --logdest=journald
-      # Exit codes: 0=no changes, 2=changes made, 1=error, 4=failures, 6=changes+failures
-      SuccessExitStatus=0 2
-      StandardOutput=journal
-      StandardError=journal
-  notify: Reload systemd
-
-- name: Install puppet-apply.timer
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/puppet-apply.timer
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      [Unit]
-      Description=Run Puppet apply every 5 minutes
-
-      [Timer]
-      OnBootSec={{ puppet_boot_delay }}
-      OnUnitActiveSec={{ puppet_run_interval }}
-      Unit=puppet-apply.service
-
-      [Install]
-      WantedBy=timers.target
-  notify: Reload systemd
-
-- name: Flush handlers (ensure systemd reload happens before enable)
-  ansible.builtin.meta: flush_handlers
-
-- name: Enable and start puppet-apply.timer
+- name: Ensure puppet agent service is stopped before initial manual convergence
   ansible.builtin.systemd:
-    name: puppet-apply.timer
+    name: puppet
+    state: stopped
+  failed_when: false
+
+- name: Execute initial Puppet agent check-in with self-healing SSL
+  block:
+    - name: Run first puppet agent (submits CSR, gets catalog once cert is signed)
+      ansible.builtin.command: >
+        {{ puppet_bin }} agent --test --waitforcert 60 --waitforlock 120
+      register: puppet_agent_result
+      # 0 = no changes, 2 = changes applied — both are success
+      failed_when: puppet_agent_result.rc not in [0, 2]
+      changed_when: puppet_agent_result.rc == 2
+
+  rescue:
+    - name: Handle SSL certificate mismatch if VMs were recreated
+      when: >
+        'does not match its private key' in (puppet_agent_result.stderr | default('')) or
+        'does not match its private key' in (puppet_agent_result.stdout | default('')) or
+        'certificate verify failed' in (puppet_agent_result.stderr | default(''))
+      block:
+        - name: Clean stale revoked certificate on OpenVox server
+          ansible.builtin.command: >
+            podman exec openvox-master bash -c "grep -q 'puppet' /etc/hosts || echo '127.0.0.1 puppet openvox-master openvox-master.lpu.com' >> /etc/hosts; /opt/puppetlabs/bin/puppetserver ca clean --certname {{ certname }}"
+          delegate_to: localhost
+          become: false
+          failed_when: false
+
+        - name: Remove stale ssl keys on agent
+          ansible.builtin.file:
+            path: /etc/puppetlabs/puppet/ssl
+            state: absent
+
+        - name: Retry puppet agent run with fresh certificate exchange
+          ansible.builtin.command: >
+            {{ puppet_bin }} agent --test --waitforcert 60 --waitforlock 120
+          register: puppet_agent_retry
+          failed_when: puppet_agent_retry.rc not in [0, 2]
+          changed_when: puppet_agent_retry.rc == 2
+
+# ─── 6. Enable and start puppet agent service for continuous management ───────
+
+- name: Enable and start puppet agent service
+  ansible.builtin.systemd:
+    name: puppet
     enabled: true
     state: started
     daemon_reload: true
-
-# ─── 6. Run one immediate puppet apply ────────────────────────────────────────
-
-- name: Run puppet apply now (exit 0=no changes, 2=changes OK; 1/4/6=fail)
-  ansible.builtin.command: >
-    {{ puppet_bin }} apply {{ puppet_manifest }}
-    --modulepath={{ puppet_modulepath }}
-    --detailed-exitcodes
-    --logdest=journald
-  register: puppet_apply_result
-  # 0 = no changes, 2 = changes applied — both are success
-  failed_when: puppet_apply_result.rc not in [0, 2]
-  changed_when: puppet_apply_result.rc == 2
-

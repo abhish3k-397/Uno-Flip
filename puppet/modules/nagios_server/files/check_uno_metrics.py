@@ -1,4 +1,4 @@
-#!/usr/local/lib/nagios-plugins/venv/bin/python
+#!/usr/bin/env python3
 """
 check_uno_metrics.py — Optional Nagios plugin for UNO-FLIP Prometheus metrics.
 

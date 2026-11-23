@@ -71,3 +71,4 @@ Host Machine: Garuda Linux (Arch) — Terraform + Ansible run here
 | uno-flip systemd state | NRPE → check_systemd | Via NRPE on app VM |
 | nginx systemd state | NRPE → check_systemd | Via NRPE on app VM |
 | Prometheus metrics | check_uno_metrics.py (optional) | Custom Python plugin |
+

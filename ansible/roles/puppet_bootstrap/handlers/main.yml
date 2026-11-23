@@ -1,15 +1,7 @@
 ---
-- name: Reload systemd daemon
-  ansible.builtin.systemd:
-    daemon_reload: true
-
-- name: Run puppet apply
+- name: Run puppet agent (applies catalog from OpenVox server)
   ansible.builtin.command: >
-    {{ puppet_bin }} apply {{ puppet_manifest }}
-    --modulepath={{ puppet_modulepath }}
-    --detailed-exitcodes
-    --logdest=journald
-  register: puppet_handler_result
-  failed_when: puppet_handler_result.rc not in [0, 2]
-  changed_when: puppet_handler_result.rc == 2
-
+    {{ puppet_bin }} agent --test
+  register: puppet_agent_handler
+  failed_when: puppet_agent_handler.rc not in [0, 2]
+  changed_when: puppet_agent_handler.rc == 2

@@ -1,24 +1,24 @@
-# Copy this file to terraform.tfvars and fill in values.
-# NEVER commit terraform.tfvars — it is gitignored.
+# Number of game VMs to deploy.
+# Set to 1 -> creates debian-1 (192.168.122.17)
+# Set to 2 -> creates debian-1 (192.168.122.17) and debian-2 (192.168.122.18)
+# Set to 3 -> creates debian-1, debian-2, debian-3 (192.168.122.19)
+app_vm_count = 1
 
-# Path to your SSH public key (injected into deploy user on both VMs).
+# Password for the debian-X user across all VMs
+vm_password = "kalki"
+
+# Path to your SSH public key
 ssh_public_key_path = "~/.ssh/id_ed25519.pub"
 
-# Debian 12 Bookworm cloud image. This URL downloads ~400 MB on first apply.
-# The image is cached in libvirt's storage pool for subsequent applies.
+# Debian 12 Bookworm cloud image
 debian_cloud_image_url = "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-generic-amd64.qcow2"
 
-# VM sizing — keep low for i3/limited-RAM hosts.
+# VM resources
 vm_memory_mb  = 1024
 vm_vcpu       = 1
-vm_disk_bytes = 10737418240   # 10 GiB
+vm_disk_bytes = 10737418240  # 10 GiB
 
-# Network
-app_ip          = "192.168.100.10"
-monitor_ip      = "192.168.100.20"
-network_cidr    = "192.168.100.0/24"
-network_gateway = "192.168.100.1"
-
-# TLS — set to true only if you have a real domain and certbot configured.
-enable_tls = false
-
+# Network & Puppet
+network_gateway    = "192.168.122.1"
+puppet_server      = "192.168.122.1"
+puppet_server_port = 8140

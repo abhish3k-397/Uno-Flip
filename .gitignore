@@ -52,3 +52,6 @@ ansible/group_vars/terraform.generated.yml
 ansible/.vault_pass
 *.retry
 .venv/
+__pycache__/
+*.py[cod]
+ansible/roles/puppet_bootstrap/files/*.deb

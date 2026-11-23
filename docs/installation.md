@@ -164,3 +164,4 @@ terraform {
 ### Puppet apply fails with exit code 1 (hard error)
 - Check the log: `sudo journalctl -u puppet-apply.service -n 100`
 - Common cause: apt package not found — ensure the VM has internet access through the NAT network.
+

@@ -6,8 +6,8 @@
 
 set -euo pipefail
 
-APP_IP="192.168.100.10"
-SSH_USER="deploy"
+APP_IP="${APP_IP:-192.168.122.17}"
+SSH_USER="${SSH_USER:-debian-1}"
 SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
 
 usage() {
@@ -45,7 +45,7 @@ scenario_crash() {
     echo "Timestamp: $(date -Iseconds)"
     echo ""
     echo "Step 1 — Killing Node.js process with SIGKILL..."
-    ssh_app "sudo pkill -9 -f 'node server/app.js' || true"
+    ssh_app "sudo systemctl kill -s SIGKILL uno-flip"
     echo ""
     echo "Step 2 — Checking systemd status immediately after kill..."
     sleep 1
@@ -58,7 +58,7 @@ scenario_crash() {
     wait_for_health 30
     echo ""
     echo "Step 4 — Puppet apply journal (to show no changes needed):"
-    ssh_app "sudo journalctl -u puppet-apply.service -n 20 --no-pager" || true
+    ssh_app "sudo journalctl -u puppet.service -n 20 --no-pager" || true
 }
 
 # ─── Scenario B: Service stopped (Puppet heals) ───────────────────────────────
@@ -88,7 +88,7 @@ scenario_stop() {
     done
     echo ""
     echo "Step 4 — Puppet apply journal showing the heal:"
-    ssh_app "sudo journalctl -u puppet-apply.service -n 40 --no-pager" || true
+    ssh_app "sudo journalctl -u puppet.service -n 40 --no-pager" || true
     echo ""
     wait_for_health 30
 }
@@ -121,7 +121,7 @@ scenario_drift() {
     done
     echo ""
     echo "Step 3 — Puppet apply journal showing the restore:"
-    ssh_app "sudo journalctl -u puppet-apply.service -n 40 --no-pager" || true
+    ssh_app "sudo journalctl -u puppet.service -n 40 --no-pager" || true
     echo ""
     wait_for_health 30
 }

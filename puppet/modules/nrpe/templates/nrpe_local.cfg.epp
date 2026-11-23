@@ -11,7 +11,7 @@ command[check_procs_node]=/usr/lib/nagios/plugins/check_procs -c 1:5 -C node
 command[check_uno_service]=/usr/lib/nagios/plugins/check_systemd -u uno-flip
 command[check_nginx_service]=/usr/lib/nagios/plugins/check_systemd -u nginx
 
-# Memory check using check_mem from nagios-plugins-contrib
-# Warns at <20% free, critical at <10% free
-command[check_mem]=/usr/lib/nagios/plugins/check_mem -f -w 20 -c 10
+# Memory check using check_memory from monitoring-plugins-contrib
+# Warns at 80% used, critical at 90% used
+command[check_mem]=/usr/lib/nagios/plugins/check_memory -w 80% -c 90%
 
